@@ -116,12 +116,13 @@ th { background: #f9fafb; font-weight: bold; }
   color: #991b1b;
   border: 1px solid #fca5a5;
 }
-.print-sheet { display: none; background: #fff; color: #000; padding: 16px; }
+.print-sheet { display: none; background: #fff; color: #000; padding: 16px; font-family: Arial, Helvetica, sans-serif; font-size: 12pt; }
 .cbv-reporte-banner {
   background: #f1f5f9;
   color: #0f172a;
+  font-family: Arial, Helvetica, sans-serif;
   font-weight: 700;
-  font-size: 12px;
+  font-size: 12pt;
   text-align: center;
   padding: 6px 8px;
   border: 1px solid #d1d5db;
@@ -132,12 +133,14 @@ th { background: #f9fafb; font-weight: bold; }
   width: 100%;
   border-collapse: collapse;
   margin-top: 0;
-  font-size: 12px;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 12pt;
   table-layout: auto;
 }
 .cbv-tabla-oficial thead th {
+  font-family: Arial, Helvetica, sans-serif;
   font-weight: 700 !important;
-  font-size: 12px !important;
+  font-size: 12pt !important;
   background: #f9fafb;
   text-align: center;
 }
@@ -149,8 +152,9 @@ th { background: #f9fafb; font-weight: bold; }
 .cbv-tabla-oficial td.cbv-num,
 .cbv-fila-total td,
 .cbv-total-final td {
+  font-family: Arial, Helvetica, sans-serif;
   font-weight: 400 !important;
-  font-size: 12px !important;
+  font-size: 12pt !important;
   line-height: 1.25;
 }
 .cbv-tabla-oficial td.cbv-num {
@@ -187,9 +191,18 @@ th { background: #f9fafb; font-weight: bold; }
     size: letter portrait;
     margin: 8mm 10mm;
   }
-  body { background: #fff; }
+  body {
+    background: #fff;
+    font-family: Arial, Helvetica, sans-serif !important;
+    font-size: 12pt !important;
+  }
   .topbar, .container { display: none !important; }
-  .print-sheet { display: block !important; padding: 0; }
+  .print-sheet {
+    display: block !important;
+    padding: 0;
+    font-family: Arial, Helvetica, sans-serif !important;
+    font-size: 12pt !important;
+  }
   .page-break {
     page-break-before: always;
     break-before: page;
@@ -211,21 +224,23 @@ th { background: #f9fafb; font-weight: bold; }
     max-width: 100% !important;
     border-collapse: collapse !important;
     table-layout: auto !important;
-    font-size: 9px !important;
+    font-family: Arial, Helvetica, sans-serif !important;
+    font-size: 12pt !important;
   }
   .cbv-tabla-oficial th,
   .cbv-tabla-oficial td,
   .cbv-tabla-detalle th,
   .cbv-tabla-detalle td {
-    padding: 3px 3px !important;
+    padding: 3px 4px !important;
     white-space: normal !important;
     word-break: normal !important;
     overflow-wrap: normal !important;
     hyphens: none !important;
+    font-family: Arial, Helvetica, sans-serif !important;
   }
   .cbv-tabla-oficial thead th {
     font-weight: 700 !important;
-    font-size: 9px !important;
+    font-size: 12pt !important;
   }
   .cbv-tabla-oficial tbody td,
   .cbv-tabla-oficial td.cbv-evento,
@@ -233,7 +248,7 @@ th { background: #f9fafb; font-weight: bold; }
   .cbv-fila-total td,
   .cbv-total-final td {
     font-weight: 400 !important;
-    font-size: 9px !important;
+    font-size: 12pt !important;
     line-height: 1.25 !important;
   }
   .cbv-fila-total td,
@@ -250,15 +265,23 @@ th { background: #f9fafb; font-weight: bold; }
     max-height: 255mm !important;
     padding: 2mm 4mm 0 4mm !important;
     font-family: Arial, Helvetica, sans-serif !important;
-    font-size: 12px !important;
+    font-size: 12pt !important;
     font-weight: 400 !important;
     line-height: 1.28 !important;
     color: #111827 !important;
     break-inside: avoid !important;
     page-break-inside: avoid !important;
   }
+  .cbv-print-hoja h2,
+  .cbv-print-hoja h3 {
+    font-family: Arial, Helvetica, sans-serif !important;
+    font-size: 12pt !important;
+    font-weight: 700 !important;
+  }
   .cbv-print-hoja p {
     margin: 2px 0 !important;
+    font-family: Arial, Helvetica, sans-serif !important;
+    font-size: 12pt !important;
   }
   .cbv-print-firmas {
     position: static !important;
@@ -272,6 +295,8 @@ th { background: #f9fafb; font-weight: bold; }
     background: transparent !important;
     break-inside: avoid !important;
     page-break-inside: avoid !important;
+    font-family: Arial, Helvetica, sans-serif !important;
+    font-size: 12pt !important;
   }
   .cbv-print-firmas > div {
     flex: 1 1 0 !important;
@@ -280,6 +305,7 @@ th { background: #f9fafb; font-weight: bold; }
     text-align: center !important;
     padding-top: 5px !important;
     font-weight: 400 !important;
+    font-size: 12pt !important;
     color: #000 !important;
   }
   .cbv-print-firmas strong {
