@@ -2,7 +2,6 @@
   const SUPABASE_URL = "https://knsgvrxogyrjevahqyiu.supabase.co";
   const SUPABASE_KEY = "sb_publishable_giEWezC0Dic84M-sSJ1KgA_DoFFp_Ss";
   const SESSION_KEY = "cbv_pr_supabase_session_v1";
-
   function leerToken() {
     try {
       const s = JSON.parse(localStorage.getItem(SESSION_KEY) || "null");
@@ -11,7 +10,6 @@
       return SUPABASE_KEY;
     }
   }
-
   function aFilaSupabase(inf) {
     return {
       consecutivo: String(inf?.numeroInforme || "").trim(),
@@ -29,7 +27,6 @@
       actualizado_en: new Date().toISOString()
     };
   }
-
   function desdeFilaSupabase(row) {
     if (row?.payload && typeof row.payload === "object" && Object.keys(row.payload).length) {
       return {
@@ -59,7 +56,6 @@
       cantDesaparecidos: row.desaparecidos_count || 0
     };
   }
-
   async function listarEmergencias() {
     const token = leerToken();
     const res = await fetch(
@@ -78,7 +74,6 @@
     const rows = await res.json();
     return Array.isArray(rows) ? rows.map(desdeFilaSupabase) : [];
   }
-
   async function guardarEmergencia(inf) {
     const fila = aFilaSupabase(inf);
     if (!fila.consecutivo) throw new Error("Falta numeroInforme / consecutivo");
@@ -102,7 +97,6 @@
     }
     return await res.json();
   }
-
   async function eliminarEmergencia(consecutivo) {
     if (!consecutivo) return;
     const token = leerToken();
@@ -121,7 +115,6 @@
       throw new Error(`Supabase DELETE ${res.status}: ${txt}`);
     }
   }
-
   window.CBV_DB = {
     listarEmergencias,
     guardarEmergencia,
