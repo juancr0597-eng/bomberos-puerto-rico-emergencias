@@ -1,14 +1,12 @@
 let informes = JSON.parse(localStorage.getItem(STORAGE_KEYS.INFORMES) || "[]");
 let entidad = { ...ENTIDAD_DEFAULT, ...JSON.parse(localStorage.getItem(STORAGE_KEYS.ENTIDAD) || "{}") };
 let editIndex = null;
-
 function guardarStorage() {
   localStorage.setItem(STORAGE_KEYS.INFORMES, JSON.stringify(informes));
   localStorage.setItem(STORAGE_KEYS.ENTIDAD, JSON.stringify(entidad));
   const elCount = document.getElementById("countHistorial");
   if (elCount) elCount.textContent = informes.length;
 }
-
 async function sincronizarEmergenciaRemota(inf) {
   if (!window.CBV_DB?.guardarEmergencia) return { ok: false, motivo: "sin_db" };
   try {
@@ -19,7 +17,6 @@ async function sincronizarEmergenciaRemota(inf) {
     return { ok: false, error: err };
   }
 }
-
 function renderEncabezadoEntidad() {
   const elNombre = document.getElementById("entidadNombreHeader");
   const elSub = document.getElementById("entidadSubHeader");
@@ -39,7 +36,6 @@ function renderEncabezadoEntidad() {
   const logoTerritorial = entidad.logoTerritorioCustom || "img/logo_territorial.png";
   if (fav) fav.href = logoTerritorial;
 }
-
 function poblarSelects(filtro = "") {
   const selEvento = document.getElementById("claseEvento");
   if (selEvento && typeof CLASES_EVENTO !== "undefined") {
@@ -55,7 +51,6 @@ function poblarSelects(filtro = "") {
     ).join("");
   }
 }
-
 function opcionesTipoDocHtml(seleccionado = "Por establecer") {
   const lista = typeof TIPOS_DOCUMENTO !== "undefined" ? TIPOS_DOCUMENTO : [];
   if (!lista.length) {
@@ -67,7 +62,6 @@ function opcionesTipoDocHtml(seleccionado = "Por establecer") {
     return `<option value="${d.codigo}"${sel}>${texto}</option>`;
   }).join("");
 }
-
 function addFilaPersona(tbodyId, nombre = "", doc = "", tipoDoc = "Por establecer") {
   const tr = document.createElement("tr");
   tr.innerHTML = `
@@ -78,7 +72,6 @@ function addFilaPersona(tbodyId, nombre = "", doc = "", tipoDoc = "Por establece
   `;
   document.getElementById(tbodyId)?.appendChild(tr);
 }
-
 function addFilaVehiculo(v = {}) {
   const clases = typeof CLASES_VEHICULO !== "undefined" ? CLASES_VEHICULO : [];
   const tipos = typeof TIPOS_VEHICULO !== "undefined" ? TIPOS_VEHICULO : [];
@@ -95,7 +88,6 @@ function addFilaVehiculo(v = {}) {
   `;
   document.getElementById("tbVehiculos")?.appendChild(tr);
 }
-
 function addFilaMaquina(m = {}) {
   const tr = document.createElement("tr");
   tr.innerHTML = `
@@ -105,9 +97,7 @@ function addFilaMaquina(m = {}) {
   `;
   document.getElementById("tbMaquinas")?.appendChild(tr);
 }
-
 const RANGOS_CBV = ["Capitán", "Teniente", "Subteniente", "Sargento", "Cabo", "Bombero"];
-
 function addFilaPersonal(p = {}) {
   const listaPersonal = typeof PERSONAL_CBV !== "undefined" ? PERSONAL_CBV : [];
   const listaRangos = typeof RANGOS_CBV !== "undefined" ? RANGOS_CBV : [];
@@ -144,7 +134,6 @@ function addFilaPersonal(p = {}) {
   });
   document.getElementById("tbPersonal")?.appendChild(tr);
 }
-
 function leerPersonas(tbodyId) {
   return [...document.querySelectorAll(`#${tbodyId} tr`)].map(tr => ({
     nombre: tr.querySelector(".p-nom")?.value.trim() || "",
@@ -152,7 +141,6 @@ function leerPersonas(tbodyId) {
     identificacion: tr.querySelector(".p-id")?.value.trim() || ""
   })).filter(x => x.nombre || x.identificacion);
 }
-
 function recolectarFormulario() {
   const radioVal = name => document.querySelector(`input[name="${name}"]:checked`)?.value || "NO";
   return {
@@ -207,7 +195,6 @@ function recolectarFormulario() {
     jefeOperacion: document.getElementById("firmaJefeOp")?.value.trim() || ""
   };
 }
-
 function limpiarFormulario() {
   editIndex = null;
   const form = document.getElementById("formEmergencia");
@@ -224,7 +211,6 @@ function limpiarFormulario() {
   });
   if (typeof window.refrescarConsecutivoCBV === "function") window.refrescarConsecutivoCBV(true);
 }
-
 function cargarEnFormulario(inf, idx) {
   editIndex = idx;
   document.getElementById("numeroInforme").value = inf.numeroInforme || "";
@@ -262,7 +248,6 @@ function cargarEnFormulario(inf, idx) {
   if (typeof window.refrescarConsecutivoCBV === "function") window.refrescarConsecutivoCBV(false);
   activarVista("view-form");
 }
-
 function renderHistorial() {
   const tb = document.getElementById("tbHistorial");
   if (!tb) return;
@@ -286,7 +271,6 @@ function renderHistorial() {
     </tr>
   `).join("") || `<tr><td colspan="7">No hay informes registrados.</td></tr>`;
 }
-
 async function eliminarInforme(idx) {
   if (!confirm("¿Eliminar este informe?")) return;
   const eliminado = informes[idx];
@@ -302,7 +286,6 @@ async function eliminarInforme(idx) {
   }
   if (typeof window.refrescarConsecutivoCBV === "function") window.refrescarConsecutivoCBV(false);
 }
-
 function imprimirInforme(inf) {
   const logos = typeof LOGOS_SVG !== "undefined" ? LOGOS_SVG : {};
   const logo1 = entidad.logoBomberosCustom ? `<img src="${entidad.logoBomberosCustom}" width="55" />` : (logos.bomberos || "");
@@ -379,14 +362,12 @@ function imprimirInforme(inf) {
   window.print();
   setTimeout(restaurarTitulo, 1500);
 }
-
 function activarVista(viewId) {
   document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
   document.getElementById(viewId)?.classList.add("active");
   document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.view === viewId));
   if (viewId === "view-historial") renderHistorial();
 }
-
 function cargarConfigEnForm() {
   const setVal = (id, val) => {
     const el = document.getElementById(id);
@@ -401,7 +382,6 @@ function cargarConfigEnForm() {
   setVal("cfgComandante", entidad.comandante);
   setVal("cfgJefeOp", entidad.jefeOperacion);
 }
-
 document.addEventListener("DOMContentLoaded", () => {
   poblarSelects();
   renderEncabezadoEntidad();
@@ -409,7 +389,6 @@ document.addEventListener("DOMContentLoaded", () => {
   limpiarFormulario();
   guardarStorage();
   renderHistorial();
-
   if (window.CBV_DB?.listarEmergencias) {
     window.CBV_DB.listarEmergencias()
       .then(remotos => {
@@ -426,13 +405,11 @@ document.addEventListener("DOMContentLoaded", () => {
       })
       .catch(err => console.warn("[CBV_DB] Carga inicial remota omitida:", err));
   }
-
   const hoy = new Date();
   const mesRep = document.getElementById("mesReporte");
   const anioRep = document.getElementById("anioReporte");
   if (mesRep) mesRep.value = String(hoy.getMonth() + 1).padStart(2, "0");
   if (anioRep) anioRep.value = hoy.getFullYear();
-
   document.querySelectorAll(".nav-btn").forEach(btn =>
     btn.addEventListener("click", () => activarVista(btn.dataset.view))
   );
@@ -444,7 +421,6 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("btnAddMaquina")?.addEventListener("click", () => addFilaMaquina());
   document.getElementById("btnAddPersonal")?.addEventListener("click", () => addFilaPersonal());
   document.getElementById("btnLimpiarForm")?.addEventListener("click", limpiarFormulario);
-
   document.getElementById("formEmergencia")?.addEventListener("submit", async e => {
     e.preventDefault();
     const datos = recolectarFormulario();
@@ -458,10 +434,8 @@ document.addEventListener("DOMContentLoaded", () => {
       : "Informe guardado localmente (sin conexión o permiso pendiente en Supabase).");
     limpiarFormulario();
   });
-
   document.getElementById("btnImprimirActual")?.addEventListener("click", () => imprimirInforme(recolectarFormulario()));
   document.getElementById("buscarHistorial")?.addEventListener("input", renderHistorial);
-
   document.getElementById("btnExportJSON")?.addEventListener("click", () => {
     const blob = new Blob([JSON.stringify({ entidad, informes }, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
@@ -469,7 +443,6 @@ document.addEventListener("DOMContentLoaded", () => {
     a.download = "respaldo_emergencias_puerto_rico_caqueta.json";
     a.click();
   });
-
   document.getElementById("inputImportJSON")?.addEventListener("change", async e => {
     const file = e.target.files[0];
     if (!file) return;
@@ -494,7 +467,6 @@ document.addEventListener("DOMContentLoaded", () => {
     };
     reader.readAsText(file);
   });
-
   document.getElementById("btnExportCSV")?.addEventListener("click", () => {
     const cols = ["numeroInforme", "fecha", "zona", "claseEvento", "barrioVereda", "direccion", "cantHeridos", "cantMuertos", "cantDesaparecidos", "cantVehiculos"];
     const lineas = [cols.join(",")];
@@ -505,7 +477,6 @@ document.addEventListener("DOMContentLoaded", () => {
     a.download = `reporte_emergencias_puerto_rico_caqueta_${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
   });
-
   const leerImagen = (inputId, campo) => {
     document.getElementById(inputId)?.addEventListener("change", e => {
       const f = e.target.files[0];
@@ -517,7 +488,6 @@ document.addEventListener("DOMContentLoaded", () => {
   };
   leerImagen("cfgLogoBomberos", "logoBomberosCustom");
   leerImagen("cfgLogoTerritorio", "logoTerritorioCustom");
-
   document.getElementById("formEntidad")?.addEventListener("submit", e => {
     e.preventDefault();
     entidad.nombre = document.getElementById("cfgNombre").value.trim();
@@ -532,7 +502,6 @@ document.addEventListener("DOMContentLoaded", () => {
     renderEncabezadoEntidad();
     alert("Configuración guardada.");
   });
-
   document.getElementById("btnRestaurarEntidad")?.addEventListener("click", () => {
     if (!confirm("¿Restaurar datos institucionales por defecto?")) return;
     entidad = { ...ENTIDAD_DEFAULT };
@@ -542,7 +511,6 @@ document.addEventListener("DOMContentLoaded", () => {
     alert("Configuración restaurada.");
   });
 });
-
 (function blindarConsecutivoDinamicoCBV() {
   const PREFIJO_ENTIDAD = "18592";
   const MSG_CORRECTO = "EL NUMERO DE INFORME ES CORRECTO";
@@ -671,7 +639,6 @@ document.addEventListener("DOMContentLoaded", () => {
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar);
   else iniciar();
 })();
-
 (function restringirSoloNumerosReporte() {
   const MSG_SOLO_NUMEROS = "ERROR, SOLO SE PERMITEN NUMEROS";
   function normalizarTexto(txt) {
@@ -769,7 +736,6 @@ document.addEventListener("DOMContentLoaded", () => {
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar);
   else iniciar();
 })();
-
 (function restaurarReportesOficialesCBV() {
   const MESES = {
     "01": "ENERO", "02": "FEBRERO", "03": "MARZO", "04": "ABRIL",
@@ -851,8 +817,8 @@ document.addEventListener("DOMContentLoaded", () => {
       const body = grupos.map((g) => `<tr><td class="cbv-evento">${g.tipo}</td><td class="cbv-num">${g.cantidad}</td><td class="cbv-num">${g.victimas}</td><td class="cbv-num">${g.fallecidos}</td><td class="cbv-num">${g.desaparecidos}</td><td class="cbv-num">${g.vehiculos}</td></tr>`).join("") || `<tr><td colspan="6">No hay registros para el período seleccionado.</td></tr>`;
       html = `<div class="cbv-reporte-wrapper">${cabeceraEntidad}<div class="cbv-reporte-banner">CONSOLIDADO DE EVENTOS — ${etiquetaMesAnio}</div><div class="cbv-tabla-scroll"><table class="cbv-tabla-oficial" data-sheet-name="CONSOLIDADO DE EVENTOS"><thead><tr><th>TIPO DE EVENTO</th><th>${etiquetaMesAnio}</th><th>VÍCTIMAS</th><th>FALLECIDOS</th><th>DESAPARECIDOS</th><th>VEHÍCULOS</th></tr></thead><tbody>${body}</tbody><tfoot><tr class="cbv-fila-total"><td>TOTAL CONSOLIDADO</td><td class="cbv-num">${totCant}</td><td class="cbv-num">${totVict}</td><td class="cbv-num">${totFall}</td><td class="cbv-num">${totDesap}</td><td class="cbv-num">${totVeh}</td></tr></tfoot></table></div></div>`;
     } else if (tipo === "anual_clase_evento") {
-      const body = grupos.map((g) => `<tr><td class="cbv-evento">${g.tipo}</td><td class="cbv-num">${anio}</td><td class="cbv-num">${g.victimas}</td><td class="cbv-num">${g.fallecidos}</td><td class="cbv-num">${g.desaparecidos}</td></tr>`).join("") || `<tr><td colspan="5">No hay registros para el año seleccionado.</td></tr>`;
-      html = `<div class="cbv-reporte-wrapper">${cabeceraEntidad}<div class="cbv-reporte-banner">REPORTE ANUAL DE EVENTOS — AÑO ${anio}</div><div class="cbv-tabla-scroll"><table class="cbv-tabla-oficial" data-sheet-name="REPORTE ANUAL DE EVENTOS"><thead><tr><th>TIPO DE EVENTO</th><th>AÑO</th><th>VÍCTIMAS</th><th>FALLECIDOS</th><th>DESAP.</th></tr></thead><tbody>${body}</tbody><tfoot><tr class="cbv-fila-total"><td>TOTAL</td><td class="cbv-num"></td><td class="cbv-num">${totVict}</td><td class="cbv-num">${totFall}</td><td class="cbv-num">${totDesap}</td></tr></tfoot></table></div></div>`;
+      const body = grupos.map((g) => `<tr><td class="cbv-evento">${g.tipo}</td><td class="cbv-num">${g.cantidad}</td><td class="cbv-num">${g.victimas}</td><td class="cbv-num">${g.fallecidos}</td><td class="cbv-num">${g.desaparecidos}</td></tr>`).join("") || `<tr><td colspan="5">No hay registros para el año seleccionado.</td></tr>`;
+      html = `<div class="cbv-reporte-wrapper">${cabeceraEntidad}<div class="cbv-reporte-banner">REPORTE ANUAL DE EVENTOS — AÑO ${anio}</div><div class="cbv-tabla-scroll"><table class="cbv-tabla-oficial" data-sheet-name="REPORTE ANUAL DE EVENTOS"><thead><tr><th>TIPO DE EVENTO</th><th>AÑO ${anio}</th><th>VÍCTIMAS</th><th>FALLECIDOS</th><th>DESAPARECIDOS</th></tr></thead><tbody>${body}</tbody><tfoot><tr class="cbv-fila-total"><td>TOTAL</td><td class="cbv-num">${totCant}</td><td class="cbv-num">${totVict}</td><td class="cbv-num">${totFall}</td><td class="cbv-num">${totDesap}</td></tr></tfoot></table></div></div>`;
     } else {
       const resumenBody = grupos.map((g) => `<tr><td class="cbv-evento">${g.tipo}</td><td class="cbv-num">${g.cantidad}</td><td class="cbv-num">${g.victimas}</td><td class="cbv-num">${g.fallecidos}</td><td class="cbv-num">${g.desaparecidos}</td><td class="cbv-num">${g.vehiculos}</td></tr>`).join("") || `<tr><td colspan="6">No hay registros para el período seleccionado.</td></tr>`;
       const detalleBody = filas.map((inf) => `<tr><td>${inf.fecha || "-"}</td><td class="cbv-num">${inf.horaLlamada || "-"}</td><td class="cbv-num">${inf.numeroInforme || "-"}</td><td class="cbv-evento">${inf.claseEvento || "-"}</td><td>${inf.zona || "-"}</td><td>${inf.barrioVereda || "-"}</td><td>${inf.direccion || "-"}</td><td class="cbv-num">${Number(inf.cantHeridos || 0)}</td><td class="cbv-num">${Number(inf.cantMuertos || 0)}</td><td class="cbv-num">${Number(inf.cantDesaparecidos || 0)}</td><td class="cbv-num">${Number(inf.cantVehiculos || 0)}</td></tr>`).join("") || `<tr><td colspan="11">No hay registros para el período seleccionado.</td></tr>`;
