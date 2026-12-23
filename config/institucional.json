@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "entidad": {
+    "nombre": "Cuerpo de Bomberos Voluntarios de Puerto Rico, Caquetá",
+    "municipio_departamento": "Puerto Rico, Caquetá — Colombia",
+    "nit": "828000001-1",
+    "sede_direccion": "Calle 4 Cra 3 ESQ, Puerto Rico, Caquetá",
+    "telefono": "3186998034",
+    "correo": "cbvpuertorico@hotmail.com"
+  },
+  "mandos_por_defecto": {
+    "comandante": "CT TORRES TIQUE LUIS ALBERTO",
+    "jefe_operacion": ""
+  },
+  "multimedia": {
+    "banner": "./img/banner.jpeg",
+    "fondo": "./img/fondo.jpeg",
+    "logo_institucional": "./img/logo_institucional.png",
+    "logo_territorial": "./img/logo_territorial.png"
+  },
+  "comportamiento": {
+    "bloquear_reseteo_en_navegador": true,
+    "usar_como_base_en_todos_los_equipos": true
+  }
+}
