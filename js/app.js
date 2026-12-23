@@ -33,8 +33,8 @@ function renderEncabezadoEntidad() {
   const elLogos = document.getElementById("headerLogos");
   if (elLogos) elLogos.innerHTML = logo1 + logo2;
   const fav = document.getElementById("faviconApp");
-  const logoTerritorial = entidad.logoTerritorioCustom || "img/logo_territorial.png";
-  if (fav) fav.href = logoTerritorial;
+const logoTerritorial = entidad.logoTerritorioCustom || "img/logo_territorial.png";
+if (fav) fav.href = logoTerritorial;
 }
 function poblarSelects(filtro = "") {
   const selEvento = document.getElementById("claseEvento");
