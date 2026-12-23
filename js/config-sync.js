@@ -1,8 +1,6 @@
 const CONFIG_STORAGE_KEY = "cbv_config_institucional_v1";
-
 async function cargarConfiguracionInstitucional() {
   let data = null;
-
   try {
     const resp = await fetch("./config/institucional.json", { cache: "no-store" });
     if (resp.ok) {
@@ -11,21 +9,17 @@ async function cargarConfiguracionInstitucional() {
   } catch (_) {
     data = null;
   }
-
   if (!data) return;
-
   const entidad = data.entidad || {};
   const mandos = data.mandos_por_defecto || {};
   const multimedia = data.multimedia || {};
   const comportamiento = data.comportamiento || {};
-
   let local = {};
   try {
     local = JSON.parse(localStorage.getItem(CONFIG_STORAGE_KEY) || "{}");
   } catch (_) {
     local = {};
   }
-
   const bloquearReseteo = Boolean(comportamiento.bloquear_reseteo_en_navegador);
   const cfg = {
     nombre: bloquearReseteo ? (entidad.nombre || local.nombre || "") : (local.nombre || entidad.nombre || ""),
@@ -44,17 +38,15 @@ async function cargarConfiguracionInstitucional() {
     jefe_operacion: bloquearReseteo
       ? (mandos.jefe_operacion || local.jefe_operacion || "")
       : (local.jefe_operacion || mandos.jefe_operacion || ""),
-logo_institucional: multimedia.logo_institucional || "./img/logo_institucional.png",
-logo_territorial: multimedia.logo_territorial || "./img/logo_territorial.png"
+    logo_institucional: multimedia.logo_institucional || "./img/logo_institucional.png",
+    logo_territorial: multimedia.logo_territorial || "./img/logo_territorial.png"
   };
-
   const ponerValor = (selectores, valor) => {
     if (typeof valor !== "string") return;
     document.querySelectorAll(selectores).forEach((el) => {
       if ("value" in el) el.value = valor;
     });
   };
-
   ponerValor('#nombreEntidad, [name="nombreEntidad"], [data-cfg="nombre"]', cfg.nombre);
   ponerValor('#municipioDepartamento, [name="municipioDepartamento"], [data-cfg="municipio"]', cfg.municipio_departamento);
   ponerValor('#nit, [name="nit"], [data-cfg="nit"]', cfg.nit);
@@ -63,21 +55,18 @@ logo_territorial: multimedia.logo_territorial || "./img/logo_territorial.png"
   ponerValor('#correo, [name="correo"], [data-cfg="correo"]', cfg.correo);
   ponerValor('#comandanteDefecto, [name="comandanteDefecto"], [data-cfg="comandante"]', cfg.comandante);
   ponerValor('#jefeOperacionDefecto, [name="jefeOperacionDefecto"], [data-cfg="jefe"]', cfg.jefe_operacion);
-
   document.querySelectorAll('#logoInstitucionalPreview, [data-logo="institucional"]').forEach((img) => {
     img.src = cfg.logo_institucional;
   });
   document.querySelectorAll('#logoTerritorialPreview, [data-logo="territorial"]').forEach((img) => {
     img.src = cfg.logo_territorial;
   });
-
   if (comportamiento.usar_como_base_en_todos_los_equipos) {
     try {
       localStorage.setItem(CONFIG_STORAGE_KEY, JSON.stringify(cfg));
     } catch (_) {}
   }
 }
-
 document.addEventListener("DOMContentLoaded", () => {
   cargarConfiguracionInstitucional();
 });
