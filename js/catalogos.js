@@ -2,7 +2,6 @@ const STORAGE_KEYS = {
   INFORMES: "cbv_pr_caqueta_informes_v1",
   ENTIDAD: "cbv_pr_caqueta_entidad_v1"
 };
-
 const ENTIDAD_DEFAULT = {
   nombre: "Cuerpo de Bomberos Voluntarios de Puerto Rico, Caquetá",
   municipio: "Puerto Rico, Caquetá — Colombia",
@@ -15,17 +14,15 @@ const ENTIDAD_DEFAULT = {
   logoBomberosCustom: "",
   logoTerritorioCustom: ""
 };
-
 const PERSONAL_CBV = [
   { nombre: "Torres Tique Luis Alberto", telefono: "3124530683" },
   { nombre: "Navarrete Corrales Eliecid", telefono: "3224152068" },
   { nombre: "Calderon Jorge Eliecer", telefono: "3115785145" },
   { nombre: "Jimenez Corrales Alexander", telefono: "3143909963" },
-  { nombre: "Velasquez Arlinson", telefono: "3118004034" },
+  { nombre: "Velasquez Rivera Arlinson", telefono: "3118004034" },
   { nombre: "Mañozca Zamora Cristhian Leonardo", telefono: "3224193600" },
   { nombre: "Vallejo Ospina Juan Carlos", telefono: "3177253599" }
 ];
-
 const CLASES_EVENTO = [
   "ACCIDENTE AEREO",
   "ACCIDENTE DE TRÁNSITO",
@@ -73,7 +70,6 @@ const CLASES_EVENTO = [
   "TRASLADO DE PACIENTE",
   "VENDAVAL"
 ];
-
 const TIPOS_DOCUMENTO = [
   { codigo: "Por establecer", nombre: "Por establecer" },
   { codigo: "RC", nombre: "Registro civil" },
@@ -86,7 +82,6 @@ const TIPOS_DOCUMENTO = [
   { codigo: "PEP", nombre: "Permiso especial de permanencia" },
   { codigo: "DIE", nombre: "Documento de identificación extranjero" }
 ];
-
 const TIPOS_VEHICULO = [
   "Por establecer",
   "Oficial",
@@ -94,7 +89,6 @@ const TIPOS_VEHICULO = [
   "Particular",
   "Diplomatico"
 ];
-
 const CLASES_VEHICULO = [
   "Por establecer",
   "Automóvil",
@@ -118,13 +112,13 @@ const CLASES_VEHICULO = [
   "Tractocamión",
   "Volqueta"
 ];
-
 const BARRIOS = [
   "Barrio Buenos Aires",
   "Barrio Ciudad Jardín",
   "Barrio Ciudadela Rodrigo Turbay",
   "Barrio Coagrorico",
   "Barrio El Coliseo",
+  "Barrio El Comercio",
   "Barrio El Libertador",
   "Barrio El Triunfo",
   "Barrio La Alianza",
@@ -145,7 +139,6 @@ const BARRIOS = [
   "Barrio Villa Laura",
   "Barrio Villa Natalia"
 ];
-
 const CENTROS_POBLADOS = [
   "Centro Poblado La Aguililla",
   "Centro Poblado La Chipa",
@@ -155,7 +148,6 @@ const CENTROS_POBLADOS = [
   "Centro Poblado Rionegro",
   "Centro Poblado Santana Ramos"
 ];
-
 const VEREDAS = [
   "Vereda Acacias Bajas",
   "Vereda Agua Blanca",
