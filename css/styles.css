@@ -183,18 +183,10 @@ th { background: #f9fafb; font-weight: bold; }
   padding: 5px 6px;
 }
 @media print {
-  body { background: #fff; }
   @page {
-   size: A4 portrait; /* o landscape */
-  margin: 15mm;
-  .hoja-a4 {
-  width: 210mm;
-  min-height: 297mm;
-  margin: 0 auto;
-  background: #fff;
-
+    size: letter portrait;
+    margin: 8mm 10mm;
   }
-}
   body { background: #fff; }
   .topbar, .container { display: none !important; }
   .print-sheet { display: block !important; padding: 0; }
