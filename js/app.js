@@ -353,14 +353,12 @@ function imprimirInforme(inf) {
           <p><strong>Máquinas:</strong> ${maquinas.map(m => `${m.num}: ${m.tipo}`).join("; ") || "-"}</p>
           <p><strong>Personal:</strong> ${personal.map(u => `${u.rango} - ${u.nombre} (${u.contacto})`).join("; ") || "-"}</p>
         </div>
-        <div class="cbv-print-firmas">
-          <div><strong>COMANDANTE</strong><br/>${inf.comandante || ""}</div>
-          <div><strong>JEFE DE OPERACIÓN</strong><br/>${inf.jefeOperacion || ""}</div>
-        </div>
-        <div class="cbv-print-pie-lema">
-  <hr class="cbv-linea-larga">
-  <div class="cbv-lema-texto">VALOR, ABNEGACIÓN Y DISCIPLINA</div>
-</div>
+<div class="cbv-print-firmas">
+            <div><strong>COMANDANTE</strong><br>${inf.comandante || ""}</div>
+            <div><strong>JEFE DE OPERACIÓN</strong><br>${inf.jefeOperacion || ""}</div>
+          </div>
+          <div class="cbv-print-lema">VALOR, ABNEGACIÓN Y DISCIPLINA</div>
+
       </div>
           <div class="cbv-print-lema">VALOR, ABNEGACIÓN Y DISCIPLINA</div>
     ` : ""}
