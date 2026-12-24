@@ -334,6 +334,9 @@ function imprimirInforme(inf) {
         <div><strong>JEFE DE OPERACIÓN</strong><br/>${inf.jefeOperacion || ""}</div>
       </div>
     </div>
+    </div>
+          <div class="cbv-print-lema">VALOR, ABNEGACIÓN Y DISCIPLINA</div>
+        </div>
     ${requiereAnexo ? `
       <div class="page-break"></div>
       <div class="cbv-print-hoja">
@@ -349,9 +352,9 @@ function imprimirInforme(inf) {
         <div class="cbv-print-firmas">
           <div><strong>COMANDANTE</strong><br/>${inf.comandante || ""}</div>
           <div><strong>JEFE DE OPERACIÓN</strong><br/>${inf.jefeOperacion || ""}</div>
-          <div class="cbv-print-lema">VALOR, ABNEGACIÓN Y DISCIPLINA</div>
         </div>
       </div>
+          <div class="cbv-print-lema">VALOR, ABNEGACIÓN Y DISCIPLINA</div>
     ` : ""}
   `;
   const restaurarTitulo = () => {
