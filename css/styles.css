@@ -203,7 +203,6 @@ th { background: #f9fafb; font-weight: bold; }
     font-family: Arial, Helvetica, sans-serif !important;
     font-size: 12pt !important;
   }
-  /* Ajuste de logos en el encabezado de impresión */
   .brand-box,
   .cbv-print-header {
     display: flex !important;
@@ -319,6 +318,7 @@ th { background: #f9fafb; font-weight: bold; }
     margin-top: auto !important;
     margin-bottom: 6px !important;
     padding-top: 8px !important;
+    border: 0 !important;
     background: transparent !important;
     break-inside: avoid !important;
     page-break-inside: avoid !important;
@@ -338,21 +338,19 @@ th { background: #f9fafb; font-weight: bold; }
   .cbv-print-firmas strong {
     font-weight: 700 !important;
   }
-  /* Línea larga de lado a lado y lema institucional debajo de las firmas */
-  .cbv-print-pie-lema {
+  /* Ocultar el lema en la primera hoja */
+  .cbv-print-hoja:first-child .cbv-print-lema,
+  .cbv-print-hoja:first-child .cbv-print-pie-lema {
+    display: none !important;
+  }
+  /* Línea limpia y lema únicamente en la segunda hoja (anexo) */
+  .cbv-print-lema {
     display: block !important;
     width: 100% !important;
-    margin-top: 8px !important;
-    break-inside: avoid !important;
-    page-break-inside: avoid !important;
-  }
-  .cbv-linea-larga {
     border: 0 !important;
     border-top: 1px solid #000 !important;
-    width: 100% !important;
-    margin: 0 0 4px 0 !important;
-  }
-  .cbv-lema-texto {
+    padding-top: 6px !important;
+    margin-top: 10px !important;
     text-align: center !important;
     text-transform: uppercase !important;
     font-family: Arial, Helvetica, sans-serif !important;
@@ -360,5 +358,11 @@ th { background: #f9fafb; font-weight: bold; }
     font-weight: 700 !important;
     letter-spacing: 0.4px !important;
     color: #000 !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+  .cbv-print-lema hr,
+  .cbv-print-pie-lema hr {
+    display: none !important;
   }
 }
