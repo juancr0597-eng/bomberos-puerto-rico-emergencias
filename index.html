@@ -1,953 +1,309 @@
-let informes = JSON.parse(localStorage.getItem(STORAGE_KEYS.INFORMES) || "[]");
-let entidad = { ...ENTIDAD_DEFAULT, ...JSON.parse(localStorage.getItem(STORAGE_KEYS.ENTIDAD) || "{}") };
-let editIndex = null;
-function guardarStorage() {
-  localStorage.setItem(STORAGE_KEYS.INFORMES, JSON.stringify(informes));
-  localStorage.setItem(STORAGE_KEYS.ENTIDAD, JSON.stringify(entidad));
-  const elCount = document.getElementById("countHistorial");
-  if (elCount) elCount.textContent = informes.length;
-}
-async function sincronizarEmergenciaRemota(inf) {
-  if (!window.CBV_DB?.guardarEmergencia) return { ok: false, motivo: "sin_db" };
-  try {
-    await window.CBV_DB.guardarEmergencia(inf);
-    return { ok: true };
-  } catch (err) {
-    console.warn("[CBV_DB] No se pudo sincronizar:", err);
-    return { ok: false, error: err };
-  }
-}
-function renderEncabezadoEntidad() {
-  const elNombre = document.getElementById("entidadNombreHeader");
-  const elSub = document.getElementById("entidadSubHeader");
-  if (elNombre) elNombre.textContent = entidad.nombre;
-  if (elSub) {
-    elSub.textContent = `NIT: ${entidad.nit} • ${entidad.municipio}${entidad.sede ? " • " + entidad.sede : ""}`;
-  }
-  const logo1 = entidad.logoBomberosCustom
-    ? `<img src="${entidad.logoBomberosCustom}" alt="Logo" />`
-    : (typeof LOGOS_SVG !== "undefined" ? LOGOS_SVG.bomberos : "");
-  const logo2 = entidad.logoTerritorioCustom
-    ? `<img src="${entidad.logoTerritorioCustom}" alt="Logo" />`
-    : (typeof LOGOS_SVG !== "undefined" ? LOGOS_SVG.territorio : "");
-  const elLogos = document.getElementById("headerLogos");
-  if (elLogos) elLogos.innerHTML = logo1 + logo2;
-  const fav = document.getElementById("faviconApp");
-  const logoTerritorial = entidad.logoTerritorioCustom || "img/logo_territorial.png?v=2";
-  if (fav) fav.href = logoTerritorial;
-}
-function poblarSelects(filtro = "") {
-  const selEvento = document.getElementById("claseEvento");
-  if (selEvento && typeof CLASES_EVENTO !== "undefined") {
-    const actual = selEvento.value;
-    const filtrados = CLASES_EVENTO.filter(ev => ev.toLowerCase().includes(filtro.toLowerCase()));
-    selEvento.innerHTML = filtrados.map(ev => `<option value="${ev}">${ev}</option>`).join("");
-    if (actual && filtrados.includes(actual)) selEvento.value = actual;
-  }
-  const selDoc = document.getElementById("reportaTipoDoc");
-  if (selDoc && !selDoc.options.length && typeof TIPOS_DOCUMENTO !== "undefined") {
-    selDoc.innerHTML = TIPOS_DOCUMENTO.map(d =>
-      `<option value="${d.codigo}">${d.codigo === d.nombre ? d.nombre : `${d.codigo} - ${d.nombre}`}</option>`
-    ).join("");
-  }
-}
-function opcionesTipoDocHtml(seleccionado = "Por establecer") {
-  const lista = typeof TIPOS_DOCUMENTO !== "undefined" ? TIPOS_DOCUMENTO : [];
-  if (!lista.length) {
-    return `<option value="${seleccionado || "Por establecer"}" selected>${seleccionado || "Por establecer"}</option>`;
-  }
-  return lista.map(d => {
-    const texto = d.codigo === d.nombre ? d.nombre : `${d.codigo} - ${d.nombre}`;
-    const sel = d.codigo === seleccionado ? " selected" : "";
-    return `<option value="${d.codigo}"${sel}>${texto}</option>`;
-  }).join("");
-}
-function addFilaPersona(tbodyId, nombre = "", doc = "", tipoDoc = "Por establecer") {
-  const tr = document.createElement("tr");
-  tr.innerHTML = `
-    <td><input type="text" class="p-nom" value="${nombre}" /></td>
-    <td><select class="p-tdoc">${opcionesTipoDocHtml(tipoDoc)}</select></td>
-    <td><input type="text" class="p-id" value="${doc}" /></td>
-    <td><button type="button" class="btn btn-danger" onclick="this.closest('tr').remove()">Quitar</button></td>
-  `;
-  document.getElementById(tbodyId)?.appendChild(tr);
-}
-function addFilaVehiculo(v = {}) {
-  const clases = typeof CLASES_VEHICULO !== "undefined" ? CLASES_VEHICULO : [];
-  const tipos = typeof TIPOS_VEHICULO !== "undefined" ? TIPOS_VEHICULO : [];
-  const optsClase = clases.map(c => `<option value="${c}" ${v.clase === c ? "selected" : ""}>${c}</option>`).join("");
-  const optsTipo = tipos.map(t => `<option value="${t}" ${v.tipo === t ? "selected" : ""}>${t}</option>`).join("");
-  const tr = document.createElement("tr");
-  tr.innerHTML = `
-    <td><input type="text" class="v-marca" value="${v.marca || ""}" /></td>
-    <td><select class="v-clase">${optsClase}</select></td>
-    <td><input type="text" class="v-color" value="${v.color || ""}" /></td>
-    <td><select class="v-tipo">${optsTipo}</select></td>
-    <td><input type="text" class="v-placa" value="${v.placa || ""}" /></td>
-    <td><button type="button" class="btn btn-danger" onclick="this.closest('tr').remove()">Quitar</button></td>
-  `;
-  document.getElementById("tbVehiculos")?.appendChild(tr);
-}
-function addFilaMaquina(m = {}) {
-  const tr = document.createElement("tr");
-  tr.innerHTML = `
-    <td><input type="text" class="m-num" value="${m.num || ""}" /></td>
-    <td><input type="text" class="m-tipo" value="${m.tipo || ""}" /></td>
-    <td><button type="button" class="btn btn-danger" onclick="this.closest('tr').remove()">Quitar</button></td>
-  `;
-  document.getElementById("tbMaquinas")?.appendChild(tr);
-}
-const RANGOS_CBV = ["Capitán", "Teniente", "Subteniente", "Sargento", "Cabo", "Bombero"];
-function addFilaPersonal(p = {}) {
-  const listaPersonal = typeof PERSONAL_CBV !== "undefined" ? PERSONAL_CBV : [];
-  const listaRangos = typeof RANGOS_CBV !== "undefined" ? RANGOS_CBV : [];
-  const rangoActual = String(p.rango || "").trim();
-  const nombreActual = String(p.nombre || "").trim();
-  const contactoActual = String(p.contacto || "").trim();
-  const opcionesRango = [...listaRangos];
-  if (rangoActual && !opcionesRango.includes(rangoActual)) opcionesRango.unshift(rangoActual);
-  const optsRangoHtml = '<option value="">Seleccione...</option>' +
-    opcionesRango.map(r => `<option value="${r}" ${r === rangoActual ? "selected" : ""}>${r}</option>`).join("");
-  const opciones = [...listaPersonal];
-  if (nombreActual && !opciones.some(item => item.nombre === nombreActual)) {
-    opciones.unshift({ nombre: nombreActual, telefono: contactoActual });
-  }
-  const optsHtml = '<option value="">Seleccione...</option>' +
-    opciones.map(item => `<option value="${item.nombre}" data-tel="${item.telefono}" ${item.nombre === nombreActual ? "selected" : ""}>${item.nombre}</option>`).join("");
-  const tr = document.createElement("tr");
-  tr.innerHTML = `
-    <td><select class="u-rango">${optsRangoHtml}</select></td>
-    <td><select class="u-nom">${optsHtml}</select></td>
-    <td><input type="text" class="u-tel" value="${contactoActual}" /></td>
-    <td><input type="text" class="u-firma" value="${p.firma || ""}" /></td>
-    <td><button type="button" class="btn btn-danger" onclick="this.closest('tr').remove()">Quitar</button></td>
-  `;
-  const selNom = tr.querySelector(".u-nom");
-  const inpTel = tr.querySelector(".u-tel");
-  selNom?.addEventListener("change", () => {
-    const optSeleccionada = selNom.options[selNom.selectedIndex];
-    const tel = optSeleccionada?.getAttribute("data-tel") || "";
-    if (inpTel) {
-      inpTel.value = tel;
-      inpTel.dispatchEvent(new Event("input", { bubbles: true }));
-    }
-  });
-  document.getElementById("tbPersonal")?.appendChild(tr);
-}
-function leerPersonas(tbodyId) {
-  return [...document.querySelectorAll(`#${tbodyId} tr`)].map(tr => ({
-    nombre: tr.querySelector(".p-nom")?.value.trim() || "",
-    tipoDoc: tr.querySelector(".p-tdoc")?.value || "Por establecer",
-    identificacion: tr.querySelector(".p-id")?.value.trim() || ""
-  })).filter(x => x.nombre || x.identificacion);
-}
-function recolectarFormulario() {
-  const radioVal = name => document.querySelector(`input[name="${name}"]:checked`)?.value || "NO";
-  return {
-    id: editIndex !== null && informes[editIndex] ? informes[editIndex].id : Date.now(),
-    numeroInforme: document.getElementById("numeroInforme")?.value.trim() || "",
-    claseEvento: document.getElementById("claseEvento")?.value || "",
-    zona: radioVal("zona"),
-    fecha: document.getElementById("fecha")?.value || "",
-    horaLlamada: document.getElementById("horaLlamada")?.value || "",
-    horaSalida: document.getElementById("horaSalida")?.value || "",
-    horaLlegada: document.getElementById("horaLlegada")?.value || "",
-    barrioVereda: document.getElementById("barrioVereda")?.value.trim() || "",
-    direccion: document.getElementById("direccion")?.value.trim() || "",
-    reporta: {
-      nombre: document.getElementById("reportaNombre")?.value.trim() || "",
-      tipoDoc: document.getElementById("reportaTipoDoc")?.value || "",
-      identificacion: document.getElementById("reportaId")?.value.trim() || "",
-      telefono: document.getElementById("reportaTel")?.value.trim() || ""
-    },
-    alteracion: radioVal("alteracion"),
-    motivoAlteracion: document.getElementById("motivoAlteracion")?.value.trim() || "",
-    descripcion: document.getElementById("descripcion")?.value.trim() || "",
-    huboHeridos: radioVal("huboHeridos"),
-    cantHeridos: Number(document.getElementById("cantHeridos")?.value || 0),
-    heridos: leerPersonas("tbHeridos"),
-    huboMuertos: radioVal("huboMuertos"),
-    cantMuertos: Number(document.getElementById("cantMuertos")?.value || 0),
-    muertos: leerPersonas("tbMuertos"),
-    huboDesaparecidos: radioVal("huboDesaparecidos"),
-    cantDesaparecidos: Number(document.getElementById("cantDesaparecidos")?.value || 0),
-    desaparecidos: leerPersonas("tbDesaparecidos"),
-    huboVehiculos: radioVal("huboVehiculos"),
-    cantVehiculos: Number(document.getElementById("cantVehiculos")?.value || 0),
-    vehiculos: [...document.querySelectorAll("#tbVehiculos tr")].map(tr => ({
-      marca: tr.querySelector(".v-marca")?.value.trim() || "",
-      clase: tr.querySelector(".v-clase")?.value || "",
-      color: tr.querySelector(".v-color")?.value.trim() || "",
-      tipo: tr.querySelector(".v-tipo")?.value || "",
-      placa: tr.querySelector(".v-placa")?.value.trim() || ""
-    })),
-    maquinas: [...document.querySelectorAll("#tbMaquinas tr")].map(tr => ({
-      num: tr.querySelector(".m-num")?.value.trim() || "",
-      tipo: tr.querySelector(".m-tipo")?.value.trim() || ""
-    })),
-    personal: [...document.querySelectorAll("#tbPersonal tr")].map(tr => ({
-      rango: tr.querySelector(".u-rango")?.value.trim() || "",
-      nombre: tr.querySelector(".u-nom")?.value.trim() || "",
-      contacto: tr.querySelector(".u-tel")?.value.trim() || "",
-      firma: tr.querySelector(".u-firma")?.value.trim() || ""
-    })),
-    comandante: document.getElementById("firmaComandante")?.value.trim() || "",
-    jefeOperacion: document.getElementById("firmaJefeOp")?.value.trim() || ""
-  };
-}
-function limpiarFormulario() {
-  editIndex = null;
-  const form = document.getElementById("formEmergencia");
-  if (form) form.reset();
-  const fechaEl = document.getElementById("fecha");
-  if (fechaEl) fechaEl.value = new Date().toISOString().slice(0, 10);
-  const cmdEl = document.getElementById("firmaComandante");
-  const jefeEl = document.getElementById("firmaJefeOp");
-  if (cmdEl) cmdEl.value = entidad.comandante || "";
-  if (jefeEl) jefeEl.value = entidad.jefeOperacion || "";
-  ["tbHeridos", "tbMuertos", "tbDesaparecidos", "tbVehiculos", "tbMaquinas", "tbPersonal"].forEach(id => {
-    const tb = document.getElementById(id);
-    if (tb) tb.innerHTML = "";
-  });
-  if (typeof window.refrescarConsecutivoCBV === "function") window.refrescarConsecutivoCBV(true);
-}
-function cargarEnFormulario(inf, idx) {
-  editIndex = idx;
-  document.getElementById("numeroInforme").value = inf.numeroInforme || "";
-  document.getElementById("claseEvento").value = inf.claseEvento || (typeof CLASES_EVENTO !== "undefined" ? CLASES_EVENTO[0] : "");
-  document.querySelectorAll(`input[name="zona"][value="${inf.zona || "Urbana"}"]`).forEach(r => (r.checked = true));
-  document.getElementById("fecha").value = inf.fecha || "";
-  document.getElementById("horaLlamada").value = inf.horaLlamada || "";
-  document.getElementById("horaSalida").value = inf.horaSalida || "";
-  document.getElementById("horaLlegada").value = inf.horaLlegada || "";
-  document.getElementById("barrioVereda").value = inf.barrioVereda || "";
-  document.getElementById("direccion").value = inf.direccion || "";
-  document.getElementById("reportaNombre").value = inf.reporta?.nombre || "";
-  document.getElementById("reportaTipoDoc").value = inf.reporta?.tipoDoc || "Por establecer";
-  document.getElementById("reportaId").value = inf.reporta?.identificacion || "";
-  document.getElementById("reportaTel").value = inf.reporta?.telefono || "";
-  document.querySelectorAll(`input[name="alteracion"][value="${inf.alteracion || "NO"}"]`).forEach(r => (r.checked = true));
-  document.getElementById("motivoAlteracion").value = inf.motivoAlteracion || "";
-  document.getElementById("descripcion").value = inf.descripcion || "";
-  document.getElementById("cantHeridos").value = inf.cantHeridos ?? 0;
-  document.getElementById("cantMuertos").value = inf.cantMuertos ?? 0;
-  document.getElementById("cantDesaparecidos").value = inf.cantDesaparecidos ?? 0;
-  document.getElementById("cantVehiculos").value = inf.cantVehiculos ?? 0;
-  ["tbHeridos", "tbMuertos", "tbDesaparecidos", "tbVehiculos", "tbMaquinas", "tbPersonal"].forEach(id => {
-    const tb = document.getElementById(id);
-    if (tb) tb.innerHTML = "";
-  });
-  (inf.heridos || []).forEach(p => addFilaPersona("tbHeridos", p.nombre, p.identificacion, p.tipoDoc));
-  (inf.muertos || []).forEach(p => addFilaPersona("tbMuertos", p.nombre, p.identificacion, p.tipoDoc));
-  (inf.desaparecidos || []).forEach(p => addFilaPersona("tbDesaparecidos", p.nombre, p.identificacion, p.tipoDoc));
-  (inf.vehiculos || []).forEach(v => addFilaVehiculo(v));
-  (inf.maquinas || []).forEach(m => addFilaMaquina(m));
-  (inf.personal || []).forEach(u => addFilaPersonal(u));
-  document.getElementById("firmaComandante").value = inf.comandante || "";
-  document.getElementById("firmaJefeOp").value = inf.jefeOperacion || "";
-  if (typeof window.refrescarConsecutivoCBV === "function") window.refrescarConsecutivoCBV(false);
-  activarVista("view-form");
-}
-function renderHistorial() {
-  const tb = document.getElementById("tbHistorial");
-  if (!tb) return;
-  const q = (document.getElementById("buscarHistorial")?.value || "").toLowerCase();
-  const rows = informes
-    .map((inf, idx) => ({ inf, idx }))
-    .filter(({ inf }) => JSON.stringify(inf).toLowerCase().includes(q));
-  tb.innerHTML = rows.map(({ inf, idx }) => `
-    <tr>
-      <td>${inf.numeroInforme || "-"}</td>
-      <td>${inf.fecha || "-"}</td>
-      <td>${inf.zona || "-"}</td>
-      <td>${inf.claseEvento || "-"}</td>
-      <td>${inf.barrioVereda || "-"}</td>
-      <td>${inf.cantHeridos || 0}</td>
-      <td>
-        <button class="btn btn-outline" onclick="cargarEnFormulario(informes[${idx}], ${idx})">Editar</button>
-        <button class="btn btn-secondary" onclick="imprimirInforme(informes[${idx}])">Imprimir</button>
-        <button class="btn btn-danger" onclick="eliminarInforme(${idx})">Borrar</button>
-      </td>
-    </tr>
-  `).join("") || `<tr><td colspan="7">No hay informes registrados.</td></tr>`;
-}
-async function eliminarInforme(idx) {
-  if (!confirm("¿Eliminar este informe?")) return;
-  const eliminado = informes[idx];
-  informes.splice(idx, 1);
-  guardarStorage();
-  renderHistorial();
-  if (eliminado?.numeroInforme && window.CBV_DB?.eliminarEmergencia) {
-    try {
-      await window.CBV_DB.eliminarEmergencia(eliminado.numeroInforme);
-    } catch (err) {
-      console.warn("[CBV_DB] Error al borrar en Supabase:", err);
-    }
-  }
-  if (typeof window.refrescarConsecutivoCBV === "function") window.refrescarConsecutivoCBV(false);
-}
-function imprimirInforme(inf) {
-  const logos = typeof LOGOS_SVG !== "undefined" ? LOGOS_SVG : {};
-  const logo1 = entidad.logoBomberosCustom ? `<img src="${entidad.logoBomberosCustom}" width="55" />` : (logos.bomberos || "");
-  const logo2 = entidad.logoTerritorioCustom ? `<img src="${entidad.logoTerritorioCustom}" width="55" />` : (logos.territorio || "");
-  const heridos = inf.heridos || [];
-  const muertos = inf.muertos || [];
-  const desaparecidos = inf.desaparecidos || [];
-  const vehiculos = inf.vehiculos || [];
-  const maquinas = inf.maquinas || [];
-  const personal = inf.personal || [];
-  const requiereAnexo =
-    heridos.length > 1 || muertos.length > 1 || desaparecidos.length > 1 ||
-    vehiculos.length > 1 || maquinas.length > 1 || personal.length > 4;
-  const printSheet = document.getElementById("printSheet");
-  if (!printSheet) return;
-  const numLimpio = String(inf.numeroInforme || "SIN_NUMERO").replace(/[^\w-]/g, "_");
-  const fechaLimpia = String(inf.fecha || "").replace(/[^\w-]/g, "_");
-  const tituloOriginal = document.title;
-  const nombreSugerido = `Informe_Emergencia_${numLimpio}${fechaLimpia ? "_" + fechaLimpia : ""}`;
-
-  const pieFirmasYLema = `
-    <div style="margin-top:auto; width:100%; padding-top:12px;">
-      <div style="display:flex; justify-content:space-between; gap:28px; width:100%; margin-bottom:10px;">
-        <div style="flex:1; border-top:1px solid #000; text-align:center; padding-top:5px; font-family:Arial,Helvetica,sans-serif; font-size:12pt; color:#000;">
-          <strong>COMANDANTE</strong><br/>${inf.comandante || ""}
-        </div>
-        <div style="flex:1; border-top:1px solid #000; text-align:center; padding-top:5px; font-family:Arial,Helvetica,sans-serif; font-size:12pt; color:#000;">
-          <strong>JEFE DE OPERACIÓN</strong><br/>${inf.jefeOperacion || ""}
-        </div>
-      </div>
-      <div style="width:100%; border-top:2px solid #000; padding-top:8px; text-align:center; font-family:Arial,Helvetica,sans-serif; font-size:12pt; font-weight:700; text-transform:uppercase; color:#000;">
-        VALOR, ABNEGACIÓN Y DISCIPLINA
-      </div>
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Informes de Emergencia — CBV Puerto Rico, Caquetá</title>
+  <link id="faviconApp" rel="icon" type="image/png" href="img/logo_territorial.png?v=3" />
+  <link rel="shortcut icon" type="image/png" href="img/logo_territorial.png?v=3" />
+  <link rel="apple-touch-icon" href="img/logo_territorial.png?v=3" />
+  <link rel="stylesheet" href="css/styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+</head>
+<body>
+  <header class="app-header">
+    <div id="headerLogos" class="header-logos"></div>
+    <div class="header-info">
+      <h1 id="entidadNombreHeader">Cuerpo de Bomberos Voluntarios Puerto Rico Caquetá</h1>
+      <p id="entidadSubHeader"></p>
     </div>
-  `;
+  </header>
 
-  printSheet.innerHTML = `
-    <div class="cbv-print-hoja">
-      <div>
-        <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #000;padding-bottom:8px;margin-bottom:10px;">
-          <div>${logo1}</div>
-          <div style="text-align:center;">
-            <strong style="font-weight:700;">${entidad.nombre}</strong><br/>
-            <span>NIT: ${entidad.nit} • ${entidad.municipio}</span>
-            <h2 style="margin:4px 0 0;font-size:14px;font-weight:700;">INFORME DE EMERGENCIA — No. ${inf.numeroInforme || ""}</h2>
+  <nav class="app-nav">
+    <button type="button" class="nav-btn active" data-view="view-form">Nuevo Informe</button>
+    <button type="button" class="nav-btn" data-view="view-historial">Historial (<span id="countHistorial">0</span>)</button>
+    <button type="button" class="nav-btn" data-view="view-reportes">Reportes</button>
+    <button type="button" class="nav-btn" data-view="view-config">Configuración</button>
+  </nav>
+
+  <main class="app-main">
+    <!-- VISTA FORMULARIO -->
+    <section id="view-form" class="view active">
+      <form id="formEmergencia">
+        <div class="card">
+          <h2>Datos Generales</h2>
+          <div class="grid-3">
+            <div>
+              <label for="numeroInforme">Número de Informe</label>
+              <input type="text" id="numeroInforme" maxlength="12" required />
+              <div id="avisoNumeroInforme"></div>
+            </div>
+            <div>
+              <label for="filtroEvento">Buscar Clase de Evento</label>
+              <input type="text" id="filtroEvento" placeholder="Filtrar..." />
+            </div>
+            <div>
+              <label for="claseEvento">Clase de Evento</label>
+              <select id="claseEvento"></select>
+            </div>
           </div>
-          <div>${logo2}</div>
+
+          <div class="grid-4">
+            <div>
+              <label>Zona</label>
+              <label><input type="radio" name="zona" value="Urbana" checked /> Urbana</label>
+              <label><input type="radio" name="zona" value="Rural" /> Rural</label>
+            </div>
+            <div>
+              <label for="fecha">Fecha</label>
+              <input type="date" id="fecha" required />
+            </div>
+            <div>
+              <label for="horaLlamada">Hora Llamada</label>
+              <input type="time" id="horaLlamada" />
+            </div>
+            <div>
+              <label for="horaSalida">Hora Salida</label>
+              <input type="time" id="horaSalida" />
+            </div>
+          </div>
+
+          <div class="grid-3">
+            <div>
+              <label for="horaLlegada">Hora Llegada</label>
+              <input type="time" id="horaLlegada" />
+            </div>
+            <div>
+              <label for="barrioVereda">Barrio / Vereda</label>
+              <input type="text" id="barrioVereda" />
+            </div>
+            <div>
+              <label for="direccion">Dirección</label>
+              <input type="text" id="direccion" />
+            </div>
+          </div>
         </div>
-        <p><strong>CLASE DE EVENTO:</strong> ${inf.claseEvento || "-"}</p>
-        <p><strong>1. LUGAR, FECHA Y HORA DE LA EMERGENCIA:</strong> Zona ${inf.zona || "-"} | Fecha: ${inf.fecha || "-"} | Hora de llamada: ${inf.horaLlamada || "-"} | Hora de salida: ${inf.horaSalida || "-"} | Hora de llegada: ${inf.horaLlegada || "-"} | Barrio/Vereda: ${inf.barrioVereda || "-"} | Dirección: ${inf.direccion || "-"}</p>
-        <p><strong>2. PERSONA QUE REPORTA:</strong> ${inf.reporta?.nombre || "-"} | Tipo Doc: ${inf.reporta?.tipoDoc || ""} | Identificación: ${inf.reporta?.identificacion || "-"} | Teléfono/Celular: ${inf.reporta?.telefono || "-"}</p>
-        <p><strong>3. OBSERVACIONES DEL LUGAR DE LA EMERGENCIA:</strong> Hubo alteración: ${inf.alteracion || "NO"} | ¿Por qué?: ${inf.motivoAlteracion || "-"}</p>
-        <p><strong>4. DESCRIPCION SOBRE LA EMERGENCIA:</strong><br/>${(inf.descripcion || "-").replace(/\n/g, "<br/>")}</p>
-        <p><strong>5. HERIDOS:</strong> ${inf.huboHeridos || "NO"} (${inf.cantHeridos || 0}) — ${heridos.map(h => `${h.nombre} [${h.tipoDoc || "Por establecer"}: ${h.identificacion}]`).join(", ") || "-"}</p>
-        <p><strong>6. MUERTOS:</strong> ${inf.huboMuertos || "NO"} (${inf.cantMuertos || 0}) — ${muertos.map(m => `${m.nombre} [${m.tipoDoc || "Por establecer"}: ${m.identificacion}]`).join(", ") || "-"}</p>
-        <p><strong>7. DESAPARECIDOS:</strong> ${inf.huboDesaparecidos || "NO"} (${inf.cantDesaparecidos || 0}) — ${desaparecidos.map(d => `${d.nombre} [${d.tipoDoc || "Por establecer"}: ${d.identificacion}]`).join(", ") || "-"}</p>
-        <p><strong>8. VEHICULOS IMPLICADOS:</strong> ${inf.huboVehiculos || "NO"} (${inf.cantVehiculos || 0}) — ${vehiculos.map(v => `${v.marca} / ${v.clase} / ${v.color} / ${v.tipo} / ${v.placa}`).join("; ") || "-"}</p>
-        <p><strong>9. MAQUINA QUE INTERVINO:</strong> ${maquinas.map(m => `${m.num} - ${m.tipo}`).join("; ") || "-"}</p>
-        <p><strong>10. PERSONAL QUE INTERVINO:</strong> ${personal.map(p => `${p.rango} - ${p.nombre} (${p.contacto})`).join("; ") || "-"}</p>
-      </div>
-      ${pieFirmasYLema}
-    </div>
-    ${requiereAnexo ? `
-      <div class="page-break"></div>
-      <div class="cbv-print-hoja">
-        <div>
-          <h3 style="font-size:13px;font-weight:700;margin-top:0;">ANEXO INFORME DE EMERGENCIA No. ${inf.numeroInforme || ""}</h3>
-          <p><strong>Heridos:</strong> ${heridos.map(h => `${h.nombre} (${h.tipoDoc || "Por establecer"}: ${h.identificacion})`).join("; ") || "-"}</p>
-          <p><strong>Muertos:</strong> ${muertos.map(m => `${m.nombre} (${m.tipoDoc || "Por establecer"}: ${m.identificacion})`).join("; ") || "-"}</p>
-          <p><strong>Desaparecidos:</strong> ${desaparecidos.map(d => `${d.nombre} (${d.tipoDoc || "Por establecer"}: ${d.identificacion})`).join("; ") || "-"}</p>
-          <p><strong>Vehículos:</strong> ${vehiculos.map(v => `${v.marca} / ${v.clase} / ${v.color} / ${v.tipo} / ${v.placa}`).join("; ") || "-"}</p>
-          <p><strong>Máquinas:</strong> ${maquinas.map(m => `${m.num}: ${m.tipo}`).join("; ") || "-"}</p>
-          <p><strong>Personal:</strong> ${personal.map(u => `${u.rango} - ${u.nombre} (${u.contacto})`).join("; ") || "-"}</p>
+
+        <div class="card">
+          <h2>Persona que Reporta</h2>
+          <div class="grid-4">
+            <div>
+              <label for="reportaNombre">Nombre</label>
+              <input type="text" id="reportaNombre" />
+            </div>
+            <div>
+              <label for="reportaTipoDoc">Tipo Documento</label>
+              <select id="reportaTipoDoc"></select>
+            </div>
+            <div>
+              <label for="reportaId">Identificación</label>
+              <input type="text" id="reportaId" />
+            </div>
+            <div>
+              <label for="reportaTel">Teléfono / Celular</label>
+              <input type="text" id="reportaTel" />
+            </div>
+          </div>
         </div>
-        ${pieFirmasYLema}
+
+        <div class="card">
+          <h2>Observaciones y Descripción</h2>
+          <div class="grid-2">
+            <div>
+              <label>Alteración en el lugar</label>
+              <label><input type="radio" name="alteracion" value="NO" checked /> NO</label>
+              <label><input type="radio" name="alteracion" value="SI" /> SI</label>
+            </div>
+            <div>
+              <label for="motivoAlteracion">¿Por qué?</label>
+              <input type="text" id="motivoAlteracion" />
+            </div>
+          </div>
+          <div>
+            <label for="descripcion">Descripción de la Emergencia</label>
+            <textarea id="descripcion" rows="4"></textarea>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Afectaciones</h2>
+          <div class="grid-4">
+            <div>
+              <label>Hubo Heridos</label>
+              <label><input type="radio" name="huboHeridos" value="NO" checked /> NO</label>
+              <label><input type="radio" name="huboHeridos" value="SI" /> SI</label>
+              <label for="cantHeridos">¿Cuántos?</label>
+              <input type="number" id="cantHeridos" min="0" value="0" />
+            </div>
+            <div>
+              <label>Hubo Muertos</label>
+              <label><input type="radio" name="huboMuertos" value="NO" checked /> NO</label>
+              <label><input type="radio" name="huboMuertos" value="SI" /> SI</label>
+              <label for="cantMuertos">¿Cuántos?</label>
+              <input type="number" id="cantMuertos" min="0" value="0" />
+            </div>
+            <div>
+              <label>Hubo Desaparecidos</label>
+              <label><input type="radio" name="huboDesaparecidos" value="NO" checked /> NO</label>
+              <label><input type="radio" name="huboDesaparecidos" value="SI" /> SI</label>
+              <label for="cantDesaparecidos">¿Cuántos?</label>
+              <input type="number" id="cantDesaparecidos" min="0" value="0" />
+            </div>
+            <div>
+              <label>Hubo Vehículos</label>
+              <label><input type="radio" name="huboVehiculos" value="NO" checked /> NO</label>
+              <label><input type="radio" name="huboVehiculos" value="SI" /> SI</label>
+              <label for="cantVehiculos">¿Cuántos?</label>
+              <input type="number" id="cantVehiculos" min="0" value="0" />
+            </div>
+          </div>
+
+          <h3>Heridos</h3>
+          <button type="button" id="btnAddHerido" class="btn btn-outline">+ Agregar Herido</button>
+          <table><thead><tr><th>Nombre</th><th>Tipo Doc</th><th>Identificación</th><th>Acción</th></tr></thead><tbody id="tbHeridos"></tbody></table>
+
+          <h3>Muertos</h3>
+          <button type="button" id="btnAddMuerto" class="btn btn-outline">+ Agregar Muerto</button>
+          <table><thead><tr><th>Nombre</th><th>Tipo Doc</th><th>Identificación</th><th>Acción</th></tr></thead><tbody id="tbMuertos"></tbody></table>
+
+          <h3>Desaparecidos</h3>
+          <button type="button" id="btnAddDesaparecido" class="btn btn-outline">+ Agregar Desaparecido</button>
+          <table><thead><tr><th>Nombre</th><th>Tipo Doc</th><th>Identificación</th><th>Acción</th></tr></thead><tbody id="tbDesaparecidos"></tbody></table>
+
+          <h3>Vehículos Implicados</h3>
+          <button type="button" id="btnAddVehiculo" class="btn btn-outline">+ Agregar Vehículo</button>
+          <table><thead><tr><th>Marca</th><th>Clase</th><th>Color</th><th>Tipo</th><th>Placa</th><th>Acción</th></tr></thead><tbody id="tbVehiculos"></tbody></table>
+        </div>
+
+        <div class="card">
+          <h2>Máquinas y Personal</h2>
+          <h3>Máquinas</h3>
+          <button type="button" id="btnAddMaquina" class="btn btn-outline">+ Agregar Máquina</button>
+          <table><thead><tr><th>Número</th><th>Tipo</th><th>Acción</th></tr></thead><tbody id="tbMaquinas"></tbody></table>
+
+          <h3>Personal</h3>
+          <button type="button" id="btnAddPersonal" class="btn btn-outline">+ Agregar Personal</button>
+          <table><thead><tr><th>Rango</th><th>Nombre</th><th>Contacto</th><th>Firma</th><th>Acción</th></tr></thead><tbody id="tbPersonal"></tbody></table>
+        </div>
+
+        <div class="card">
+          <h2>Firmas</h2>
+          <div class="grid-2">
+            <div>
+              <label for="firmaComandante">Comandante</label>
+              <input type="text" id="firmaComandante" />
+            </div>
+            <div>
+              <label for="firmaJefeOp">Jefe de Operación</label>
+              <input type="text" id="firmaJefeOp" />
+            </div>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button type="submit" class="btn btn-primary">Guardar Informe</button>
+          <button type="button" id="btnImprimirActual" class="btn btn-secondary">Imprimir / PDF</button>
+          <button type="button" id="btnLimpiarForm" class="btn btn-outline">Limpiar</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- VISTA HISTORIAL -->
+    <section id="view-historial" class="view">
+      <div class="card">
+        <h2>Historial de Informes</h2>
+        <div class="toolbar">
+          <input type="text" id="buscarHistorial" placeholder="Buscar por número, evento, barrio..." />
+          <button type="button" id="btnExportJSON" class="btn btn-outline">Exportar JSON</button>
+          <label class="btn btn-outline">
+            Importar JSON
+            <input type="file" id="inputImportJSON" accept="application/json" hidden />
+          </label>
+          <button type="button" id="btnExportCSV" class="btn btn-outline">Exportar CSV</button>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>N° Informe</th><th>Fecha</th><th>Zona</th><th>Evento</th><th>Barrio/Vereda</th><th>Heridos</th><th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="tbHistorial"></tbody>
+        </table>
       </div>
-    ` : ""}
-  `;
-  const restaurarTitulo = () => {
-    document.title = tituloOriginal;
-    window.removeEventListener("afterprint", restaurarTitulo);
-  };
-  window.addEventListener("afterprint", restaurarTitulo);
-  document.title = nombreSugerido;
-  window.print();
-  setTimeout(restaurarTitulo, 1500);
-}
-function activarVista(viewId) {
-  document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
-  document.getElementById(viewId)?.classList.add("active");
-  document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.view === viewId));
-  if (viewId === "view-historial") renderHistorial();
-}
-function cargarConfigEnForm() {
-  const setVal = (id, val) => {
-    const el = document.getElementById(id);
-    if (el) el.value = val || "";
-  };
-  setVal("cfgNombre", entidad.nombre);
-  setVal("cfgMunicipio", entidad.municipio);
-  setVal("cfgNit", entidad.nit);
-  setVal("cfgSede", entidad.sede);
-  setVal("cfgTelefono", entidad.telefono);
-  setVal("cfgCorreo", entidad.correo);
-  setVal("cfgComandante", entidad.comandante);
-  setVal("cfgJefeOp", entidad.jefeOperacion);
-}
-document.addEventListener("DOMContentLoaded", () => {
-  poblarSelects();
-  renderEncabezadoEntidad();
-  cargarConfigEnForm();
-  limpiarFormulario();
-  guardarStorage();
-  renderHistorial();
-  if (window.CBV_DB?.listarEmergencias) {
-    window.CBV_DB.listarEmergencias()
-      .then(remotos => {
-        if (!Array.isArray(remotos) || !remotos.length) return;
-        const mapa = new Map();
-        informes.forEach(i => mapa.set(String(i.numeroInforme || i.id), i));
-        remotos.forEach(r => mapa.set(String(r.numeroInforme || r.id), r));
-        informes = [...mapa.values()];
-        guardarStorage();
-        renderHistorial();
-        if (typeof window.refrescarConsecutivoCBV === "function") {
-          window.refrescarConsecutivoCBV(editIndex === null);
-        }
-      })
-      .catch(err => console.warn("[CBV_DB] Carga inicial remota omitida:", err));
-  }
-  const hoy = new Date();
-  const mesRep = document.getElementById("mesReporte");
-  const anioRep = document.getElementById("anioReporte");
-  if (mesRep) mesRep.value = String(hoy.getMonth() + 1).padStart(2, "0");
-  if (anioRep) anioRep.value = hoy.getFullYear();
-  document.querySelectorAll(".nav-btn").forEach(btn =>
-    btn.addEventListener("click", () => activarVista(btn.dataset.view))
-  );
-  document.getElementById("filtroEvento")?.addEventListener("input", e => poblarSelects(e.target.value));
-  document.getElementById("btnAddHerido")?.addEventListener("click", () => addFilaPersona("tbHeridos"));
-  document.getElementById("btnAddMuerto")?.addEventListener("click", () => addFilaPersona("tbMuertos"));
-  document.getElementById("btnAddDesaparecido")?.addEventListener("click", () => addFilaPersona("tbDesaparecidos"));
-  document.getElementById("btnAddVehiculo")?.addEventListener("click", () => addFilaVehiculo());
-  document.getElementById("btnAddMaquina")?.addEventListener("click", () => addFilaMaquina());
-  document.getElementById("btnAddPersonal")?.addEventListener("click", () => addFilaPersonal());
-  document.getElementById("btnLimpiarForm")?.addEventListener("click", limpiarFormulario);
-  document.getElementById("formEmergencia")?.addEventListener("submit", async e => {
-    e.preventDefault();
-    const datos = recolectarFormulario();
-    if (editIndex !== null) informes[editIndex] = datos;
-    else informes.push(datos);
-    guardarStorage();
-    renderHistorial();
-    const sync = await sincronizarEmergenciaRemota(datos);
-    alert(sync.ok
-      ? "Informe guardado y sincronizado en Supabase."
-      : "Informe guardado localmente (sin conexión o permiso pendiente en Supabase).");
-    limpiarFormulario();
-  });
-  document.getElementById("btnImprimirActual")?.addEventListener("click", () => imprimirInforme(recolectarFormulario()));
-  document.getElementById("buscarHistorial")?.addEventListener("input", renderHistorial);
-  document.getElementById("btnExportJSON")?.addEventListener("click", () => {
-    const blob = new Blob([JSON.stringify({ entidad, informes }, null, 2)], { type: "application/json" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = "respaldo_emergencias_puerto_rico_caqueta.json";
-    a.click();
-  });
-  document.getElementById("inputImportJSON")?.addEventListener("change", async e => {
-    const file = e.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = async ev => {
-      try {
-        const data = JSON.parse(ev.target.result);
-        if (Array.isArray(data.informes)) {
-          informes = data.informes;
-          if (data.entidad) entidad = { ...entidad, ...data.entidad };
-          guardarStorage();
-          renderEncabezadoEntidad();
-          renderHistorial();
-          for (const inf of informes) {
-            await sincronizarEmergenciaRemota(inf);
-          }
-          alert("Respaldo importado.");
-        }
-      } catch {
-        alert("JSON no válido.");
-      }
-    };
-    reader.readAsText(file);
-  });
-  document.getElementById("btnExportCSV")?.addEventListener("click", () => {
-    const cols = ["numeroInforme", "fecha", "zona", "claseEvento", "barrioVereda", "direccion", "cantHeridos", "cantMuertos", "cantDesaparecidos", "cantVehiculos"];
-    const lineas = [cols.join(",")];
-    informes.forEach(i => lineas.push(cols.map(c => `"${String(i[c] ?? "").replace(/"/g, '""')}"`).join(",")));
-    const blob = new Blob(["\uFEFF" + lineas.join("\n")], { type: "text/csv;charset=utf-8;" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = `reporte_emergencias_puerto_rico_caqueta_${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
-  });
-  const leerImagen = (inputId, campo) => {
-    document.getElementById(inputId)?.addEventListener("change", e => {
-      const f = e.target.files[0];
-      if (!f) return;
-      const r = new FileReader();
-      r.onload = ev => { entidad[campo] = ev.target.result; };
-      r.readAsDataURL(f);
-    });
-  };
-  leerImagen("cfgLogoBomberos", "logoBomberosCustom");
-  leerImagen("cfgLogoTerritorio", "logoTerritorioCustom");
-  document.getElementById("formEntidad")?.addEventListener("submit", e => {
-    e.preventDefault();
-    entidad.nombre = document.getElementById("cfgNombre").value.trim();
-    entidad.municipio = document.getElementById("cfgMunicipio").value.trim();
-    entidad.nit = document.getElementById("cfgNit").value.trim();
-    entidad.sede = document.getElementById("cfgSede").value.trim();
-    entidad.telefono = document.getElementById("cfgTelefono").value.trim();
-    entidad.correo = document.getElementById("cfgCorreo").value.trim();
-    entidad.comandante = document.getElementById("cfgComandante").value.trim();
-    entidad.jefeOperacion = document.getElementById("cfgJefeOp").value.trim();
-    guardarStorage();
-    renderEncabezadoEntidad();
-    alert("Configuración guardada.");
-  });
-  document.getElementById("btnRestaurarEntidad")?.addEventListener("click", () => {
-    if (!confirm("¿Restaurar datos institucionales por defecto?")) return;
-    entidad = { ...ENTIDAD_DEFAULT };
-    guardarStorage();
-    cargarConfigEnForm();
-    renderEncabezadoEntidad();
-    alert("Configuración restaurada.");
-  });
-});
-(function blindarConsecutivoDinamicoCBV() {
-  const PREFIJO_ENTIDAD = "18592";
-  const MSG_CORRECTO = "EL NUMERO DE INFORME ES CORRECTO";
-  const MSG_INCORRECTO = "EL NUMERO ES INCORRECTO";
-  const MSG_DUPLICADO = "EL NUMERO DIGITADO YA EXISTE";
-  function soloDigitos(val) {
-    return String(val || "").replace(/\D/g, "").slice(0, 12);
-  }
-  function obtenerAnioReferencia() {
-    const fechaVal = String(document.getElementById("fecha")?.value || "").trim();
-    const match = fechaVal.match(/^(\d{4})-/);
-    if (match) return match[1];
-    return String(new Date().getFullYear());
-  }
-  function obtenerLimitesPorAnio(anioStr) {
-    const anio = /^\d{4}$/.test(anioStr) ? anioStr : String(new Date().getFullYear());
-    const minNum = Number(`${PREFIJO_ENTIDAD}${anio}001`);
-    const maxNum = Number(`${PREFIJO_ENTIDAD}${anio}999`);
-    return { anio, minNum, maxNum, minStr: String(minNum), maxStr: String(maxNum) };
-  }
-  function esNumeroValido(numStr, anioReferencia) {
-    if (!/^\d{12}$/.test(numStr)) return false;
-    const n = Number(numStr);
-    if (!Number.isSafeInteger(n)) return false;
-    const { minNum, maxNum } = obtenerLimitesPorAnio(anioReferencia);
-    if (n >= minNum && n <= maxNum) return true;
-    const matchHist = numStr.match(/^18592(\d{4})(\d{3})$/);
-    if (!matchHist) return false;
-    const seq = Number(matchHist[2]);
-    return seq >= 1 && seq <= 999;
-  }
-  function obtenerUsados(excluirIdx) {
-    const usados = new Set();
-    if (Array.isArray(informes)) {
-      informes.forEach((inf, idx) => {
-        if (typeof excluirIdx === "number" && excluirIdx >= 0 && idx === excluirIdx) return;
-        const limpia = soloDigitos(inf && inf.numeroInforme);
-        if (limpia) usados.add(limpia);
-      });
-    }
-    return usados;
-  }
-  function buscarSiguienteLibre(anioReferencia) {
-    const usados = obtenerUsados(editIndex);
-    const { minNum, maxNum, maxStr } = obtenerLimitesPorAnio(anioReferencia);
-    for (let n = minNum; n <= maxNum; n++) {
-      const s = String(n);
-      if (!usados.has(s)) return s;
-    }
-    return maxStr;
-  }
-  function verificarCampo(alerta) {
-    const input = document.getElementById("numeroInforme");
-    const aviso = document.getElementById("avisoNumeroInforme");
-    if (!input) return true;
-    const limpia = soloDigitos(input.value);
-    if (input.value !== limpia) input.value = limpia;
-    const anioRef = obtenerAnioReferencia();
-    const usados = obtenerUsados(editIndex);
-    let ok = true;
-    let msg = MSG_CORRECTO;
-    if (!esNumeroValido(limpia, anioRef)) {
-      ok = false;
-      msg = MSG_INCORRECTO;
-    } else if (usados.has(limpia)) {
-      ok = false;
-      msg = MSG_DUPLICADO;
-    }
-    if (aviso) {
-      aviso.textContent = msg;
-      aviso.style.color = ok ? "#15803d" : "#b91c1c";
-      aviso.style.fontWeight = "700";
-    }
-    input.style.borderColor = ok ? "" : "#b91c1c";
-    input.setCustomValidity(ok ? "" : msg);
-    if (!ok && alerta) alert(msg);
-    return ok;
-  }
-  function ponerSiguienteSiNuevo() {
-    const input = document.getElementById("numeroInforme");
-    if (input && (editIndex === null || editIndex === undefined)) {
-      input.value = buscarSiguienteLibre(obtenerAnioReferencia());
-      verificarCampo(false);
-    }
-  }
-  window.refrescarConsecutivoCBV = function (asignarSiNuevo = false) {
-    if (asignarSiNuevo) ponerSiguienteSiNuevo();
-    else verificarCampo(false);
-  };
-  function iniciar() {
-    const input = document.getElementById("numeroInforme");
-    const fecha = document.getElementById("fecha");
-    const form = document.getElementById("formEmergencia");
-    const btnLimpiar = document.getElementById("btnLimpiarForm");
-    ponerSiguienteSiNuevo();
-    if (input) {
-      input.setAttribute("maxlength", "12");
-      input.addEventListener("input", () => verificarCampo(false));
-      input.addEventListener("blur", () => verificarCampo(false));
-    }
-    if (fecha) {
-      fecha.addEventListener("change", () => {
-        if (editIndex === null || editIndex === undefined) ponerSiguienteSiNuevo();
-        else verificarCampo(false);
-      });
-    }
-    if (btnLimpiar) {
-      btnLimpiar.addEventListener("click", () => {
-        editIndex = null;
-        setTimeout(ponerSiguienteSiNuevo, 80);
-      });
-    }
-    if (form) {
-      form.addEventListener("submit", function (e) {
-        if (!verificarCampo(true)) {
-          e.preventDefault();
-          e.stopPropagation();
-          if (typeof e.stopImmediatePropagation === "function") e.stopImmediatePropagation();
-          if (input) input.focus();
-          return false;
-        }
-        setTimeout(ponerSiguienteSiNuevo, 150);
-      }, true);
-    }
-  }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar);
-  else iniciar();
-})();
-(function restringirSoloNumerosReporte() {
-  const MSG_SOLO_NUMEROS = "ERROR, SOLO SE PERMITEN NUMEROS";
-  function normalizarTexto(txt) {
-    return String(txt || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
-  }
-  function obtenerEtiquetaDeCampo(el) {
-    if (!el) return "";
-    if (el.id) {
-      const lbl = document.querySelector(`label[for="${el.id}"]`);
-      if (lbl && lbl.textContent) return lbl.textContent;
-    }
-    const cont = el.closest("div, td, .form-group, .campo, .col, .fila, tr");
-    if (cont) {
-      const lbl = cont.querySelector("label");
-      if (lbl && lbl.textContent) return lbl.textContent;
-      const celda = el.closest("td, [data-col], div");
-      if (celda && celda.parentElement) {
-        const hijos = Array.from(celda.parentElement.children);
-        const indice = hijos.indexOf(celda);
-        const tabla = celda.closest("table");
-        if (tabla && indice >= 0) {
-          const th = tabla.querySelectorAll("thead th, tr:first-child th, tr:first-child td")[indice];
-          if (th && th.textContent) return th.textContent;
-        }
-      }
-    }
-    return "";
-  }
-  function localizarCamposObjetivo() {
-    const encontrados = new Set();
-    const candidatos = Array.from(
-      document.querySelectorAll('input[type="text"], input[type="tel"], input[type="number"], input:not([type])')
-    );
-    candidatos.forEach((el) => {
-      if (el.id === "numeroInforme" || el.id === "direccion") return;
-      const clave = normalizarTexto(`${el.id || ""} ${el.name || ""} ${el.placeholder || ""} ${obtenerEtiquetaDeCampo(el)}`);
-      if (clave.includes("direccion") || clave.includes("cuantos")) return;
-      const esIdentificacion = clave.includes("identificacion") || clave.includes("documento") || clave.includes("cedula") || /\bcc\b/.test(clave);
-      const esTelefono = clave.includes("telefono") || clave.includes("celular") || /\btel\b/.test(clave) || clave.includes("contacto");
-      if (esIdentificacion || esTelefono) encontrados.add(el);
-    });
-    return Array.from(encontrados);
-  }
-  function asegurarAviso(input) {
-    if (!input.dataset.avisoId) input.dataset.avisoId = "avisoSoloNum_" + Math.random().toString(36).slice(2, 8);
-    let div = document.getElementById(input.dataset.avisoId);
-    if (!div) {
-      div = document.createElement("div");
-      div.id = input.dataset.avisoId;
-      div.style.marginTop = "4px";
-      div.style.fontSize = "0.78rem";
-      div.style.fontWeight = "700";
-      div.style.color = "#b91c1c";
-      div.style.display = "none";
-      input.insertAdjacentElement("afterend", div);
-    }
-    return div;
-  }
-  function limpiarYValidar(input, mostrarSiVacio = false) {
-    const aviso = asegurarAviso(input);
-    const original = String(input.value || "");
-    const limpio = original.replace(/\D/g, "");
-    const tuvoInvalido = original !== limpio;
-    if (tuvoInvalido) input.value = limpio;
-    if (tuvoInvalido) {
-      aviso.textContent = MSG_SOLO_NUMEROS;
-      aviso.style.display = "block";
-      input.style.borderColor = "#b91c1c";
-      input.setCustomValidity(MSG_SOLO_NUMEROS);
-      clearTimeout(input._avisoSoloNumTimer);
-      input._avisoSoloNumTimer = setTimeout(() => {
-        aviso.style.display = "none";
-        input.style.borderColor = "";
-        input.setCustomValidity("");
-      }, 2200);
-    } else if (!mostrarSiVacio) {
-      aviso.style.display = "none";
-      input.style.borderColor = "";
-      input.setCustomValidity("");
-    }
-  }
-  function enlazarCampo(input) {
-    if (input.dataset.soloNumBound === "1") return;
-    input.dataset.soloNumBound = "1";
-    input.setAttribute("inputmode", "numeric");
-    input.addEventListener("input", () => limpiarYValidar(input, false));
-    input.addEventListener("blur", () => limpiarYValidar(input, false));
-  }
-  function escanear() { localizarCamposObjetivo().forEach(enlazarCampo); }
-  function iniciar() {
-    escanear();
-    const obs = new MutationObserver(() => escanear());
-    obs.observe(document.body, { childList: true, subtree: true });
-  }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar);
-  else iniciar();
-})();
-(function restaurarReportesOficialesCBV() {
-  const MESES = {
-    "01": "ENERO", "02": "FEBRERO", "03": "MARZO", "04": "ABRIL",
-    "05": "MAYO", "06": "JUNIO", "07": "JULIO", "08": "AGOSTO",
-    "09": "SEPTIEMBRE", "10": "OCTUBRE", "11": "NOVIEMBRE", "12": "DICIEMBRE"
-  };
-  const PALETA_EXCEL = {
-    bannerBg: "#0F172A", bannerFg: "#FFFFFF", seccionBg: "#E2E8F0", seccionFg: "#0F172A",
-    headerBg: "#F8FAFC", headerFg: "#0F172A", zebraBg: "#F8FAFC", totalBg: "#F1F5F9",
-    totalFg: "#0F172A", borde: "#CBD5E1"
-  };
-  function limpiarReporteEnPantalla() {
-    const cont = document.getElementById("resultadoReporte");
-    const panel = document.getElementById("panelOpcionesExportar");
-    const sheet = document.getElementById("printSheet");
-    if (cont) cont.innerHTML = "";
-    if (panel) panel.style.display = "none";
-    if (sheet) sheet.innerHTML = "";
-  }
-  function sincronizarCamposReporte() {
-    const tipo = document.getElementById("tipoReporteSelect")?.value || "";
-    const campoMes = document.getElementById("campoMesReporte");
-    const campoAnio = document.getElementById("campoAnioReporte");
-    if (campoMes) campoMes.style.display = (!tipo || tipo === "anual_clase_evento") ? "none" : "";
-    if (campoAnio) campoAnio.style.display = tipo ? "" : "none";
-  }
-  function alCambiarTipoReporte() { limpiarReporteEnPantalla(); sincronizarCamposReporte(); }
-  function filtrarInformes(tipo, mes, anio) {
-    const base = Array.isArray(informes) ? informes : [];
-    return base.filter((inf) => {
-      const fecha = String(inf?.fecha || "");
-      if (!fecha) return false;
-      const [y, m] = fecha.split("-");
-      if (tipo === "anual_clase_evento") return !anio || y === anio;
-      return (!anio || y === anio) && (!mes || m === mes);
-    });
-  }
-  function agruparEventos(filas) {
-    const mapa = new Map();
-    filas.forEach((inf) => {
-      const tipo = String(inf?.claseEvento || "SIN ESPECIFICAR").trim() || "SIN ESPECIFICAR";
-      if (!mapa.has(tipo)) {
-        mapa.set(tipo, { tipo, cantidad: 0, victimas: 0, fallecidos: 0, desaparecidos: 0, vehiculos: 0 });
-      }
-      const acc = mapa.get(tipo);
-      acc.cantidad += 1;
-      acc.victimas += Number(inf?.cantHeridos || 0);
-      acc.fallecidos += Number(inf?.cantMuertos || 0);
-      acc.desaparecidos += Number(inf?.cantDesaparecidos || 0);
-      acc.vehiculos += Number(inf?.cantVehiculos || 0);
-    });
-    return [...mapa.values()].sort((a, b) => a.tipo.localeCompare(b.tipo, "es"));
-  }
-  function construirNombreArchivo(tipo, mes, anio) {
-    const nomMes = MESES[mes] || mes || "MES";
-    if (tipo === "consolidado") return "CONSOLIDADO DE EVENTOS";
-    if (tipo === "anual_clase_evento") return "REPORTE ANUAL DE EVENTOS";
-    return `REPORTE DE ACTIVIDADES, EMERGENCIAS Y DETALLE CRONOLÓGICO (${nomMes} ${anio || ""}`.trim() + ")";
-  }
-  function generarReporteOficialCBV() {
-    const tipo = document.getElementById("tipoReporteSelect")?.value || "";
-    const cont = document.getElementById("resultadoReporte");
-    const panel = document.getElementById("panelOpcionesExportar");
-    if (!cont) return;
-    if (!tipo) { alert("Selecciona una opción de reporte."); return; }
-    const mes = document.getElementById("mesReporte")?.value || "12";
-    const anio = String(document.getElementById("anioReporte")?.value || new Date().getFullYear()).trim();
-    const etiquetaMesAnio = `${MESES[mes] || mes} ${anio}`;
-    const filas = filtrarInformes(tipo, mes, anio);
-    const grupos = agruparEventos(filas);
-    const totCant = grupos.reduce((s, g) => s + g.cantidad, 0);
-    const totVict = grupos.reduce((s, g) => s + g.victimas, 0);
-    const totFall = grupos.reduce((s, g) => s + g.fallecidos, 0);
-    const totDesap = grupos.reduce((s, g) => s + g.desaparecidos, 0);
-    const totVeh = grupos.reduce((s, g) => s + g.vehiculos, 0);
-    const cabeceraEntidad = `<div class="cbv-reporte-banner">${entidad?.nombre || "CUERPO DE BOMBEROS VOLUNTARIOS PUERTO RICO CAQUETÁ"} — NIT: ${entidad?.nit || "828.000.001-1"} (${entidad?.municipio || "Puerto Rico, Caquetá Colombia"})</div>`;
-    let html = "";
-    if (tipo === "consolidado") {
-      const body = grupos.map((g) => `<tr><td class="cbv-evento">${g.tipo}</td><td class="cbv-num">${g.cantidad}</td><td class="cbv-num">${g.victimas}</td><td class="cbv-num">${g.fallecidos}</td><td class="cbv-num">${g.desaparecidos}</td><td class="cbv-num">${g.vehiculos}</td></tr>`).join("") || `<tr><td colspan="6">No hay registros para el período seleccionado.</td></tr>`;
-      html = `<div class="cbv-reporte-wrapper">${cabeceraEntidad}<div class="cbv-reporte-banner">CONSOLIDADO DE EVENTOS — ${etiquetaMesAnio}</div><div class="cbv-tabla-scroll"><table class="cbv-tabla-oficial" data-sheet-name="CONSOLIDADO DE EVENTOS"><thead><tr><th>TIPO DE EVENTO</th><th>${etiquetaMesAnio}</th><th>VÍCTIMAS</th><th>FALLECIDOS</th><th>DESAPARECIDOS</th><th>VEHÍCULOS</th></tr></thead><tbody>${body}</tbody><tfoot><tr class="cbv-fila-total"><td>TOTAL CONSOLIDADO</td><td class="cbv-num">${totCant}</td><td class="cbv-num">${totVict}</td><td class="cbv-num">${totFall}</td><td class="cbv-num">${totDesap}</td><td class="cbv-num">${totVeh}</td></tr></tfoot></table></div></div>`;
-    } else if (tipo === "anual_clase_evento") {
-      const body = grupos.map((g) => `<tr><td class="cbv-evento">${g.tipo}</td><td class="cbv-num">${g.cantidad}</td><td class="cbv-num">${g.victimas}</td><td class="cbv-num">${g.fallecidos}</td><td class="cbv-num">${g.desaparecidos}</td></tr>`).join("") || `<tr><td colspan="5">No hay registros para el año seleccionado.</td></tr>`;
-      html = `<div class="cbv-reporte-wrapper">${cabeceraEntidad}<div class="cbv-reporte-banner">REPORTE ANUAL DE EVENTOS — AÑO ${anio}</div><div class="cbv-tabla-scroll"><table class="cbv-tabla-oficial" data-sheet-name="REPORTE ANUAL DE EVENTOS"><thead><tr><th>TIPO DE EVENTO</th><th>AÑO ${anio}</th><th>VÍCTIMAS</th><th>FALLECIDOS</th><th>DESAPARECIDOS</th></tr></thead><tbody>${body}</tbody><tfoot><tr class="cbv-fila-total"><td>TOTAL</td><td class="cbv-num">${totCant}</td><td class="cbv-num">${totVict}</td><td class="cbv-num">${totFall}</td><td class="cbv-num">${totDesap}</td></tr></tfoot></table></div></div>`;
-    } else {
-      const resumenBody = grupos.map((g) => `<tr><td class="cbv-evento">${g.tipo}</td><td class="cbv-num">${g.cantidad}</td><td class="cbv-num">${g.victimas}</td><td class="cbv-num">${g.fallecidos}</td><td class="cbv-num">${g.desaparecidos}</td><td class="cbv-num">${g.vehiculos}</td></tr>`).join("") || `<tr><td colspan="6">No hay registros para el período seleccionado.</td></tr>`;
-      const detalleBody = filas.map((inf) => `<tr><td>${inf.fecha || "-"}</td><td class="cbv-num">${inf.horaLlamada || "-"}</td><td class="cbv-num">${inf.numeroInforme || "-"}</td><td class="cbv-evento">${inf.claseEvento || "-"}</td><td>${inf.zona || "-"}</td><td>${inf.barrioVereda || "-"}</td><td>${inf.direccion || "-"}</td><td class="cbv-num">${Number(inf.cantHeridos || 0)}</td><td class="cbv-num">${Number(inf.cantMuertos || 0)}</td><td class="cbv-num">${Number(inf.cantDesaparecidos || 0)}</td><td class="cbv-num">${Number(inf.cantVehiculos || 0)}</td></tr>`).join("") || `<tr><td colspan="11">No hay registros para el período seleccionado.</td></tr>`;
-      const detVict = filas.reduce((s, i) => s + Number(i.cantHeridos || 0), 0);
-      const detFall = filas.reduce((s, i) => s + Number(i.cantMuertos || 0), 0);
-      const detDesap = filas.reduce((s, i) => s + Number(i.cantDesaparecidos || 0), 0);
-      const detVeh = filas.reduce((s, i) => s + Number(i.cantVehiculos || 0), 0);
-      html = `<div class="cbv-reporte-wrapper">${cabeceraEntidad}<div class="cbv-reporte-banner">REPORTE DE ACTIVIDADES, EMERGENCIAS Y DETALLE CRONOLÓGICO — ${etiquetaMesAnio}</div><div class="cbv-tabla-scroll"><table class="cbv-tabla-oficial" data-sheet-name="REPORTE DE ACTIVIDADES, EMERGEN"><thead><tr><th>TIPO DE EVENTO</th><th>${etiquetaMesAnio}</th><th>VÍCTIMAS</th><th>FALLECIDOS</th><th>DESAPARECIDOS</th><th>VEHÍCULOS</th></tr></thead><tbody>${resumenBody}</tbody><tfoot><tr class="cbv-fila-total"><td>TOTAL</td><td class="cbv-num">${totCant}</td><td class="cbv-num">${totVict}</td><td class="cbv-num">${totFall}</td><td class="cbv-num">${totDesap}</td><td class="cbv-num">${totVeh}</td></tr></tfoot></table></div><div class="cbv-reporte-banner">DETALLE CRONOLÓGICO DE EMERGENCIAS Y ACTIVIDADES</div><div class="cbv-tabla-scroll"><table class="cbv-tabla-oficial"><thead><tr><th>FECHA</th><th>HORA</th><th>N° INFORME</th><th>TIPO DE EVENTO</th><th>ZONA</th><th>BARRIO / VEREDA</th><th>DIRECCIÓN</th><th>VÍCTIMAS</th><th>FALLECIDOS</th><th>DESAPARECIDOS</th><th>VEHiCULOS</th></tr></thead><tbody>${detalleBody}</tbody><tfoot><tr class="cbv-fila-total"><td colspan="7">TOTAL DETALLE (${filas.length} REGISTROS)</td><td class="cbv-num">${detVict}</td><td class="cbv-num">${detFall}</td><td class="cbv-num">${detDesap}</td><td class="cbv-num">${detVeh}</td></tr></tfoot></table></div></div>`;
-    }
-    cont.innerHTML = html;
-    if (panel) panel.style.display = "flex";
-  }
-  function imprimirReporteOficialCBV() {
-    const cont = document.getElementById("resultadoReporte");
-    const sheet = document.getElementById("printSheet");
-    if (!cont || !cont.innerHTML.trim()) generarReporteOficialCBV();
-    if (!sheet || !cont?.innerHTML.trim()) return;
-    const tipo = document.getElementById("tipoReporteSelect")?.value || "mensual_cronologico";
-    const mes = document.getElementById("mesReporte")?.value || "12";
-    const anio = String(document.getElementById("anioReporte")?.value || new Date().getFullYear()).trim();
-    const tituloPrevio = document.title;
-    sheet.innerHTML = cont.innerHTML;
-    const restaurar = () => { document.title = tituloPrevio; window.removeEventListener("afterprint", restaurar); };
-    window.addEventListener("afterprint", restaurar);
-    document.title = construirNombreArchivo(tipo, mes, anio);
-    window.print();
-    setTimeout(restaurar, 1500);
-  }
-  function exportarExcelOficialCBV() {
-    const tablas = [...document.querySelectorAll("#resultadoReporte table")];
-    if (!tablas.length) { alert("Primero genera el reporte."); return; }
-    const tipo = document.getElementById("tipoReporteSelect")?.value || "mensual_cronologico";
-    const mes = document.getElementById("mesReporte")?.value || "12";
-    const anio = String(document.getElementById("anioReporte")?.value || new Date().getFullYear()).trim();
-    const nombreBase = construirNombreArchivo(tipo, mes, anio);
-    const etiquetaMesAnio = `${MESES[mes] || mes} ${anio}`;
-    const entidadTxt = `${entidad?.nombre || "CUERPO DE BOMBEROS VOLUNTARIOS PUERTO RICO CAQUETÁ"} — NIT: ${entidad?.nit || "828.000.001-1"} (${entidad?.municipio || "Puerto Rico, Caquetá Colombia"})`;
-    if (typeof XLSX === "undefined") { alert("No se cargó la librería XLSX para exportar a Excel."); return; }
-    const hexToArgb = (hex) => String(hex || "").replace("#", "").toUpperCase();
-    const bordeBase = { style: "thin", color: { rgb: hexToArgb(PALETA_EXCEL.borde) } };
-    const bordesCelda = { top: bordeBase, bottom: bordeBase, left: bordeBase, right: bordeBase };
-    const estiloBanner = { font: { name: "Calibri", sz: 10, bold: true, color: { rgb: hexToArgb(PALETA_EXCEL.bannerFg) } }, fill: { patternType: "solid", fgColor: { rgb: hexToArgb(PALETA_EXCEL.bannerBg) } }, alignment: { horizontal: "left", vertical: "center", wrapText: true }, border: bordesCelda };
-    const estiloSeccion = { font: { name: "Calibri", sz: 10, bold: true, color: { rgb: hexToArgb(PALETA_EXCEL.seccionFg) } }, fill: { patternType: "solid", fgColor: { rgb: hexToArgb(PALETA_EXCEL.seccionBg) } }, alignment: { horizontal: "left", vertical: "center", wrapText: true }, border: bordesCelda };
-    const aoa = [], merges = [], estilosMeta = [];
-    const agregarBanner = (texto, span, esEntidad) => {
-      const r = aoa.length, fila = new Array(span).fill("");
-      fila[0] = texto; aoa.push(fila);
-      if (span > 1) merges.push({ s: { r, c: 0 }, e: { r, c: span - 1 } });
-      estilosMeta.push({ r, tipo: esEntidad ? "banner" : "seccion", span });
-    };
-    const agregarTabla = (tabla, totalCols) => {
-      const filas = [...tabla.querySelectorAll("tr")];
-      let idxCuerpo = 0;
-      filas.forEach((tr) => {
-        const esFoot = !!tr.closest("tfoot"), esHead = !!tr.closest("thead"), r = aoa.length, fila = new Array(totalCols).fill(""), celdasMeta = [];
-        let cCursor = 0;
-        [...tr.children].forEach((cell, cIdx) => {
-          const span = Math.max(1, Number(cell.colSpan || 1)), txt = cell.textContent.trim(), numVal = Number(txt.replace(/\s+/g, ""));
-          const esNum = !esHead && !esFoot && cell.classList.contains("cbv-num") && txt !== "" && txt !== "-" && Number.isFinite(numVal);
-          fila[cCursor] = esNum ? numVal : txt;
-          if (span > 1) merges.push({ s: { r, c: cCursor }, e: { r, c: cCursor + span - 1 } });
-          const bg = esHead ? PALETA_EXCEL.headerBg : esFoot ? PALETA_EXCEL.totalBg : (idxCuerpo % 2 === 1 ? PALETA_EXCEL.zebraBg : "#FFFFFF");
-          const fg = esHead ? PALETA_EXCEL.headerFg : esFoot ? PALETA_EXCEL.totalFg : "#0F172A";
-          celdasMeta.push({ cStart: cCursor, span, bold: esHead || esFoot, bg, fg, align: esHead ? "center" : (esFoot ? (cIdx === 0 ? "left" : "center") : (esNum || cell.classList.contains("cbv-num") ? "center" : "left")) });
-          cCursor += span;
-        });
-        if (!esHead && !esFoot) idxCuerpo++;
-        aoa.push(fila); estilosMeta.push({ r, tipo: "fila", celdasMeta });
-      });
-    };
-    if (tipo === "mensual_cronologico" && tablas.length >= 2) {
-      agregarBanner(entidadTxt, 11, true); aoa.push(new Array(11).fill(""));
-      agregarBanner(`REPORTE DE ACTIVIDADES, EMERGENCIAS Y DETALLE CRONOLÓGICO — ${etiquetaMesAnio}`, 6, false); agregarTabla(tablas[0], 6);
-      aoa.push(new Array(11).fill("")); agregarBanner("DETALLE CRONOLÓGICO DE EMERGENCIAS Y ACTIVIDADES", 11, false); agregarTabla(tablas[1], 11);
-    } else if (tipo === "consolidado") {
-      agregarBanner(entidadTxt, 6, true); aoa.push(new Array(6).fill(""));
-      agregarBanner(`CONSOLIDADO DE EVENTOS — ${etiquetaMesAnio}`, 6, false); agregarTabla(tablas[0], 6);
-    } else {
-      agregarBanner(entidadTxt, 5, true); aoa.push(new Array(5).fill(""));
-      agregarBanner(`REPORTE ANUAL DE EVENTOS — AÑO ${anio}`, 5, false); agregarTabla(tablas[0], 5);
-    }
-    const ws = XLSX.utils.aoa_to_sheet(aoa);
-    ws["!merges"] = merges;
-    estilosMeta.forEach((meta) => {
-      if (meta.tipo === "banner" || meta.tipo === "seccion") {
-        const baseStyle = meta.tipo === "banner" ? estiloBanner : estiloSeccion;
-        for (let c = 0; c < meta.span; c++) { const ref = XLSX.utils.encode_cell({ r: meta.r, c }); if (ws[ref]) ws[ref].s = baseStyle; }
-      } else {
-        meta.celdasMeta.forEach((cm) => {
-          for (let k = 0; k < cm.span; k++) {
-            const ref = XLSX.utils.encode_cell({ r: meta.r, c: cm.cStart + k });
-            if (!ws[ref]) continue;
-            ws[ref].s = { font: { name: "Calibri", sz: 10, bold: cm.bold, color: { rgb: hexToArgb(cm.fg) } }, fill: { patternType: "solid", fgColor: { rgb: hexToArgb(cm.bg) } }, alignment: { horizontal: cm.align, vertical: "center", wrapText: true }, border: bordesCelda };
-          }
-        });
-      }
-    });
-    const maxCols = Math.max(...aoa.map((f) => f.length), 1);
-    ws["!cols"] = Array.from({ length: maxCols }, (_, c) => {
-      const maxLen = aoa.reduce((m, f) => Math.max(m, String(f[c] ?? "").length), 10);
-      return { wch: Math.min(Math.max(maxLen + 3, 12), 42) };
-    });
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "Reporte");
-    XLSX.writeFile(wb, `${nombreBase}.xlsx`);
-  }
-  function iniciar() {
-    const sel = document.getElementById("tipoReporteSelect"), mes = document.getElementById("mesReporte"), anio = document.getElementById("anioReporte");
-    const btnGen = document.getElementById("btnGenerarMensual"), btnImp = document.getElementById("btnImprimirMensual"), btnPdf = document.getElementById("btnDescargarPDF"), btnXls = document.getElementById("btnDescargarExcel");
-    if (sel && !sel.dataset.repOficial) { sel.dataset.repOficial = "1"; sel.addEventListener("change", alCambiarTipoReporte); }
-    if (mes && !mes.dataset.repOficial) { mes.dataset.repOficial = "1"; mes.addEventListener("change", limpiarReporteEnPantalla); }
-    if (anio && !anio.dataset.repOficial) { anio.dataset.repOficial = "1"; anio.addEventListener("change", limpiarReporteEnPantalla); }
-    if (btnGen && !btnGen.dataset.repOficial) { btnGen.dataset.repOficial = "1"; btnGen.addEventListener("click", generarReporteOficialCBV); }
-    if (btnImp && !btnImp.dataset.repOficial) { btnImp.dataset.repOficial = "1"; btnImp.addEventListener("click", imprimirReporteOficialCBV); }
-    if (btnPdf && !btnPdf.dataset.repOficial) { btnPdf.dataset.repOficial = "1"; btnPdf.addEventListener("click", imprimirReporteOficialCBV); }
-    if (btnXls && !btnXls.dataset.repOficial) { btnXls.dataset.repOficial = "1"; btnXls.addEventListener("click", exportarExcelOficialCBV); }
-    sincronizarCamposReporte();
-  }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar);
-  else iniciar();
-})();
+    </section>
+
+    <!-- VISTA REPORTES -->
+    <section id="view-reportes" class="view">
+      <div class="card">
+        <h2>Reportes Oficiales</h2>
+        <div class="grid-4">
+          <div>
+            <label for="tipoReporteSelect">Tipo de Reporte</label>
+            <select id="tipoReporteSelect">
+              <option value="">Seleccione...</option>
+              <option value="mensual_cronologico">Mensual y Detalle Cronológico</option>
+              <option value="consolidado">Consolidado de Eventos</option>
+              <option value="anual_clase_evento">Anual por Clase de Evento</option>
+            </select>
+          </div>
+          <div id="campoMesReporte">
+            <label for="mesReporte">Mes</label>
+            <select id="mesReporte">
+              <option value="01">Enero</option><option value="02">Febrero</option><option value="03">Marzo</option>
+              <option value="04">Abril</option><option value="05">Mayo</option><option value="06">Junio</option>
+              <option value="07">Julio</option><option value="08">Agosto</option><option value="09">Septiembre</option>
+              <option value="10">Octubre</option><option value="11">Noviembre</option><option value="12">Diciembre</option>
+            </select>
+          </div>
+          <div id="campoAnioReporte">
+            <label for="anioReporte">Año</label>
+            <input type="number" id="anioReporte" min="2000" max="2100" />
+          </div>
+          <div class="align-end">
+            <button type="button" id="btnGenerarMensual" class="btn btn-primary">Generar Reporte</button>
+          </div>
+        </div>
+
+        <div id="panelOpcionesExportar" class="actions" style="display:none;">
+          <button type="button" id="btnImprimirMensual" class="btn btn-secondary">Imprimir</button>
+          <button type="button" id="btnDescargarPDF" class="btn btn-outline">Descargar PDF</button>
+          <button type="button" id="btnDescargarExcel" class="btn btn-outline">Descargar Excel</button>
+        </div>
+
+        <div id="resultadoReporte"></div>
+      </div>
+    </section>
+
+    <!-- VISTA CONFIGURACIÓN -->
+    <section id="view-config" class="view">
+      <div class="card">
+        <h2>Configuración Institucional</h2>
+        <form id="formEntidad">
+          <div class="grid-2">
+            <div><label for="cfgNombre">Nombre Entidad</label><input type="text" id="cfgNombre" /></div>
+            <div><label for="cfgMunicipio">Municipio</label><input type="text" id="cfgMunicipio" /></div>
+            <div><label for="cfgNit">NIT</label><input type="text" id="cfgNit" /></div>
+            <div><label for="cfgSede">Sede</label><input type="text" id="cfgSede" /></div>
+            <div><label for="cfgTelefono">Teléfono</label><input type="text" id="cfgTelefono" /></div>
+            <div><label for="cfgCorreo">Correo</label><input type="text" id="cfgCorreo" /></div>
+            <div><label for="cfgComandante">Comandante</label><input type="text" id="cfgComandante" /></div>
+            <div><label for="cfgJefeOp">Jefe de Operación</label><input type="text" id="cfgJefeOp" /></div>
+            <div><label for="cfgLogoBomberos">Logo Bomberos</label><input type="file" id="cfgLogoBomberos" accept="image/*" /></div>
+            <div><label for="cfgLogoTerritorio">Logo Territorial</label><input type="file" id="cfgLogoTerritorio" accept="image/*" /></div>
+          </div>
+          <div class="actions">
+            <button type="submit" class="btn btn-primary">Guardar Configuración</button>
+            <button type="button" id="btnRestaurarEntidad" class="btn btn-outline">Restaurar por Defecto</button>
+          </div>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <div id="printSheet" class="print-only"></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/db.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
