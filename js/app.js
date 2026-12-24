@@ -307,8 +307,8 @@ function imprimirInforme(inf) {
   const nombreSugerido = `Informe_Emergencia_${numLimpio}${fechaLimpia ? "_" + fechaLimpia : ""}`;
 
   const pieFirmasYLema = `
-    <div style="margin-top:auto; width:100%; padding-bottom:4mm;">
-      <div style="display:flex; justify-content:space-between; gap:28px; width:100%; margin-bottom:26px;">
+    <div style="margin-top:auto; width:100%; padding-bottom:8mm;">
+      <div style="display:flex; justify-content:space-between; gap:28px; width:100%; margin-bottom:46px;">
         <div style="flex:1; border-top:1px solid #000; text-align:center; padding-top:5px; font-family:Arial,Helvetica,sans-serif; font-size:12pt; color:#000;">
           <strong>COMANDANTE</strong><br/>${inf.comandante || ""}
         </div>
@@ -316,7 +316,7 @@ function imprimirInforme(inf) {
           <strong>JEFE DE OPERACIÓN</strong><br/>${inf.jefeOperacion || ""}
         </div>
       </div>
-      <div style="width:100%; border-top:2px solid #000; padding-top:8px; text-align:center; font-family:Arial,Helvetica,sans-serif; font-size:12pt; font-weight:700; text-transform:uppercase; color:#000;">
+      <div style="width:100%; border-top:2px solid #000; padding-top:10px; text-align:center; font-family:Arial,Helvetica,sans-serif; font-size:12pt; font-weight:700; text-transform:uppercase; color:#000;">
         VALOR, ABNEGACIÓN Y DISCIPLINA
       </div>
     </div>
