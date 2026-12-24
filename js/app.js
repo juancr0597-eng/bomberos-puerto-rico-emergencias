@@ -33,8 +33,8 @@ function renderEncabezadoEntidad() {
   const elLogos = document.getElementById("headerLogos");
   if (elLogos) elLogos.innerHTML = logo1 + logo2;
   const fav = document.getElementById("faviconApp");
-const logoTerritorial = entidad.logoTerritorioCustom || "img/logo_territorial.png";
-if (fav) fav.href = logoTerritorial;
+  const logoTerritorial = entidad.logoTerritorioCustom || "img/logo_territorial.png";
+  if (fav) fav.href = logoTerritorial;
 }
 function poblarSelects(filtro = "") {
   const selEvento = document.getElementById("claseEvento");
@@ -332,15 +332,8 @@ function imprimirInforme(inf) {
       <div class="cbv-print-firmas">
         <div><strong>COMANDANTE</strong><br/>${inf.comandante || ""}</div>
         <div><strong>JEFE DE OPERACIÓN</strong><br/>${inf.jefeOperacion || ""}</div>
-        <div class="cbv-print-pie-lema">
-  <hr class="cbv-linea-larga">
-  <div class="cbv-lema-texto">VALOR, ABNEGACIÓN Y DISCIPLINA</div>
-</div>
       </div>
     </div>
-    </div>
-          <div class="cbv-print-lema">VALOR, ABNEGACIÓN Y DISCIPLINA</div>
-        </div>
     ${requiereAnexo ? `
       <div class="page-break"></div>
       <div class="cbv-print-hoja">
@@ -353,14 +346,17 @@ function imprimirInforme(inf) {
           <p><strong>Máquinas:</strong> ${maquinas.map(m => `${m.num}: ${m.tipo}`).join("; ") || "-"}</p>
           <p><strong>Personal:</strong> ${personal.map(u => `${u.rango} - ${u.nombre} (${u.contacto})`).join("; ") || "-"}</p>
         </div>
-<div class="cbv-print-firmas">
-            <div><strong>COMANDANTE</strong><br>${inf.comandante || ""}</div>
-            <div><strong>JEFE DE OPERACIÓN</strong><br>${inf.jefeOperacion || ""}</div>
+        <div>
+          <div class="cbv-print-firmas">
+            <div><strong>COMANDANTE</strong><br/>${inf.comandante || ""}</div>
+            <div><strong>JEFE DE OPERACIÓN</strong><br/>${inf.jefeOperacion || ""}</div>
           </div>
-          <div class="cbv-print-lema">VALOR, ABNEGACIÓN Y DISCIPLINA</div>
-
+          <div class="cbv-print-pie-lema">
+            <div class="cbv-linea-larga"></div>
+            <div class="cbv-lema-texto">VALOR, ABNEGACIÓN Y DISCIPLINA</div>
+          </div>
+        </div>
       </div>
-          <div class="cbv-print-lema">VALOR, ABNEGACIÓN Y DISCIPLINA</div>
     ` : ""}
   `;
   const restaurarTitulo = () => {
