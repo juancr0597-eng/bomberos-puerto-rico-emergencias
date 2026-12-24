@@ -361,5 +361,36 @@ th { background: #f9fafb; font-weight: bold; }
     font-weight: 700 !important;
     letter-spacing: 0.4px !important;
     color: #000 !important;
-  }
+  }.app-header {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.header-logos img,
+.header-logos svg {
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.grid-2, .grid-3, .grid-4 {
+  display: grid;
+  gap: 12px;
+  align-items: start;
+}
+.grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+.radio-group {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  margin-top: 6px;
+}
+  
 }
