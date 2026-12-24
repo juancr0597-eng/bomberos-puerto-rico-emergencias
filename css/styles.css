@@ -287,8 +287,8 @@ th { background: #f9fafb; font-weight: bold; }
     display: flex !important;
     flex-direction: column !important;
     justify-content: space-between !important;
-    min-height: 242mm !important;
-    max-height: 255mm !important;
+    min-height: 232mm !important;
+    max-height: 248mm !important;
     padding: 2mm 4mm 0 4mm !important;
     font-family: Arial, Helvetica, sans-serif !important;
     font-size: 12pt !important;
@@ -338,12 +338,21 @@ th { background: #f9fafb; font-weight: bold; }
   .cbv-print-firmas strong {
     font-weight: 700 !important;
   }
-  /* Línea y lema institucional debajo de las firmas */
-  .cbv-print-lema {
+  /* Línea larga de lado a lado y lema institucional debajo de las firmas */
+  .cbv-print-pie-lema {
     display: block !important;
+    width: 100% !important;
+    margin-top: 8px !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+  .cbv-linea-larga {
+    border: 0 !important;
     border-top: 1px solid #000 !important;
-    padding-top: 5px !important;
-    margin-top: 4px !important;
+    width: 100% !important;
+    margin: 0 0 4px 0 !important;
+  }
+  .cbv-lema-texto {
     text-align: center !important;
     text-transform: uppercase !important;
     font-family: Arial, Helvetica, sans-serif !important;
@@ -351,7 +360,5 @@ th { background: #f9fafb; font-weight: bold; }
     font-weight: 700 !important;
     letter-spacing: 0.4px !important;
     color: #000 !important;
-    break-inside: avoid !important;
-    page-break-inside: avoid !important;
   }
 }
