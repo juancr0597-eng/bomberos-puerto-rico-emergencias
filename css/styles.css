@@ -203,6 +203,32 @@ th { background: #f9fafb; font-weight: bold; }
     font-family: Arial, Helvetica, sans-serif !important;
     font-size: 12pt !important;
   }
+  /* Ajuste de logos en el encabezado de impresión */
+  .brand-box,
+  .cbv-print-header {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+    margin-bottom: 6px !important;
+  }
+  .brand-logos,
+  .cbv-print-logos {
+    display: flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+  }
+  .brand-logos img,
+  .cbv-print-logos img {
+    width: 48px !important;
+    height: 48px !important;
+    object-fit: contain !important;
+  }
+  .brand-title,
+  .brand-sub,
+  .cbv-print-header p {
+    margin: 0 4px !important;
+  }
   .page-break {
     page-break-before: always;
     break-before: page;
