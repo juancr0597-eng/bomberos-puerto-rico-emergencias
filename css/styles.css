@@ -338,19 +338,22 @@ th { background: #f9fafb; font-weight: bold; }
   .cbv-print-firmas strong {
     font-weight: 700 !important;
   }
-  /* Ocultar el lema en la primera hoja */
-  .cbv-print-hoja:first-child .cbv-print-lema,
-  .cbv-print-hoja:first-child .cbv-print-pie-lema {
-    display: none !important;
-  }
-  /* Línea limpia y lema únicamente en la segunda hoja (anexo) */
-  .cbv-print-lema {
+  /* Línea larga de lado a lado y lema únicamente en la segunda hoja (anexo) */
+  .cbv-print-pie-lema {
     display: block !important;
     width: 100% !important;
-    border: 0 !important;
-    border-top: 1px solid #000 !important;
-    padding-top: 6px !important;
     margin-top: 10px !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+  .cbv-linea-larga {
+    width: 100% !important;
+    height: 0 !important;
+    border: 0 !important;
+    border-top: 2px solid #000 !important;
+    margin: 0 0 6px 0 !important;
+  }
+  .cbv-lema-texto {
     text-align: center !important;
     text-transform: uppercase !important;
     font-family: Arial, Helvetica, sans-serif !important;
@@ -358,11 +361,5 @@ th { background: #f9fafb; font-weight: bold; }
     font-weight: 700 !important;
     letter-spacing: 0.4px !important;
     color: #000 !important;
-    break-inside: avoid !important;
-    page-break-inside: avoid !important;
-  }
-  .cbv-print-lema hr,
-  .cbv-print-pie-lema hr {
-    display: none !important;
   }
 }
