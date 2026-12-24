@@ -305,6 +305,23 @@ function imprimirInforme(inf) {
   const fechaLimpia = String(inf.fecha || "").replace(/[^\w-]/g, "_");
   const tituloOriginal = document.title;
   const nombreSugerido = `Informe_Emergencia_${numLimpio}${fechaLimpia ? "_" + fechaLimpia : ""}`;
+
+  const pieFirmasYLema = `
+    <div style="margin-top:auto; width:100%;">
+      <div style="display:flex; justify-content:space-between; gap:28px; width:100%; margin-bottom:14px;">
+        <div style="flex:1; border-top:1px solid #000; text-align:center; padding-top:5px; font-family:Arial,Helvetica,sans-serif; font-size:12pt; color:#000;">
+          <strong>COMANDANTE</strong><br/>${inf.comandante || ""}
+        </div>
+        <div style="flex:1; border-top:1px solid #000; text-align:center; padding-top:5px; font-family:Arial,Helvetica,sans-serif; font-size:12pt; color:#000;">
+          <strong>JEFE DE OPERACIÓN</strong><br/>${inf.jefeOperacion || ""}
+        </div>
+      </div>
+      <div style="width:100%; border-top:2px solid #000; padding-top:6px; text-align:center; font-family:Arial,Helvetica,sans-serif; font-size:12pt; font-weight:700; text-transform:uppercase; color:#000;">
+        VALOR, ABNEGACIÓN Y DISCIPLINA
+      </div>
+    </div>
+  `;
+
   printSheet.innerHTML = `
     <div class="cbv-print-hoja">
       <div>
@@ -329,10 +346,7 @@ function imprimirInforme(inf) {
         <p><strong>9. MAQUINA QUE INTERVINO:</strong> ${maquinas.map(m => `${m.num} - ${m.tipo}`).join("; ") || "-"}</p>
         <p><strong>10. PERSONAL QUE INTERVINO:</strong> ${personal.map(p => `${p.rango} - ${p.nombre} (${p.contacto})`).join("; ") || "-"}</p>
       </div>
-      <div class="cbv-print-firmas">
-        <div><strong>COMANDANTE</strong><br/>${inf.comandante || ""}</div>
-        <div><strong>JEFE DE OPERACIÓN</strong><br/>${inf.jefeOperacion || ""}</div>
-      </div>
+      ${pieFirmasYLema}
     </div>
     ${requiereAnexo ? `
       <div class="page-break"></div>
@@ -346,16 +360,7 @@ function imprimirInforme(inf) {
           <p><strong>Máquinas:</strong> ${maquinas.map(m => `${m.num}: ${m.tipo}`).join("; ") || "-"}</p>
           <p><strong>Personal:</strong> ${personal.map(u => `${u.rango} - ${u.nombre} (${u.contacto})`).join("; ") || "-"}</p>
         </div>
-        <div>
-          <div class="cbv-print-firmas">
-            <div><strong>COMANDANTE</strong><br/>${inf.comandante || ""}</div>
-            <div><strong>JEFE DE OPERACIÓN</strong><br/>${inf.jefeOperacion || ""}</div>
-          </div>
-          <div class="cbv-print-pie-lema">
-            <div class="cbv-linea-larga"></div>
-            <div class="cbv-lema-texto">VALOR, ABNEGACIÓN Y DISCIPLINA</div>
-          </div>
-        </div>
+        ${pieFirmasYLema}
       </div>
     ` : ""}
   `;
