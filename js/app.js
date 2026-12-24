@@ -332,6 +332,10 @@ function imprimirInforme(inf) {
       <div class="cbv-print-firmas">
         <div><strong>COMANDANTE</strong><br/>${inf.comandante || ""}</div>
         <div><strong>JEFE DE OPERACIÓN</strong><br/>${inf.jefeOperacion || ""}</div>
+        <div class="cbv-print-pie-lema">
+  <hr class="cbv-linea-larga">
+  <div class="cbv-lema-texto">VALOR, ABNEGACIÓN Y DISCIPLINA</div>
+</div>
       </div>
     </div>
     </div>
@@ -353,6 +357,10 @@ function imprimirInforme(inf) {
           <div><strong>COMANDANTE</strong><br/>${inf.comandante || ""}</div>
           <div><strong>JEFE DE OPERACIÓN</strong><br/>${inf.jefeOperacion || ""}</div>
         </div>
+        <div class="cbv-print-pie-lema">
+  <hr class="cbv-linea-larga">
+  <div class="cbv-lema-texto">VALOR, ABNEGACIÓN Y DISCIPLINA</div>
+</div>
       </div>
           <div class="cbv-print-lema">VALOR, ABNEGACIÓN Y DISCIPLINA</div>
     ` : ""}
