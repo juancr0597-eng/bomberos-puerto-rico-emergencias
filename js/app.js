@@ -308,7 +308,7 @@ function imprimirInforme(inf) {
 
   const pieFirmasYLema = `
     <div style="margin-top:auto; width:100%; padding-top:12px;">
-      <div style="display:flex; justify-content:space-between; gap:28px; width:100%; margin-bottom:24px;">
+      <div style="display:flex; justify-content:space-between; gap:28px; width:100%; margin-bottom:10px;">
         <div style="flex:1; border-top:1px solid #000; text-align:center; padding-top:5px; font-family:Arial,Helvetica,sans-serif; font-size:12pt; color:#000;">
           <strong>COMANDANTE</strong><br/>${inf.comandante || ""}
         </div>
