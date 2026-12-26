@@ -326,14 +326,7 @@ th { background: #f9fafb; font-weight: bold; }
     width: 100% !important;
     border-collapse: collapse !important;
   }
-  .cbv-print-tabla > thead {
-    display: table-header-group !important;
-  }
-  .cbv-print-tabla > tfoot {
-    display: table-footer-group !important;
-  }
-  .cbv-print-tabla > tbody > tr > td,
-  .cbv-print-tabla > tfoot > tr > td {
+  .cbv-print-tabla > tbody > tr > td {
     border: 0 !important;
     padding: 0 !important;
     background: transparent !important;
@@ -388,7 +381,7 @@ th { background: #f9fafb; font-weight: bold; }
   .cbv-print-pie-lema {
     display: block !important;
     width: 100% !important;
-    margin-top: 10px !important;
+    margin-top: 28px !important;
     break-inside: avoid !important;
     page-break-inside: avoid !important;
   }
