@@ -308,7 +308,7 @@ function imprimirInforme(inf) {
     const pageH = doc.internal.pageSize.getHeight();
     const marginX = 14;
     const maxW = pageW - marginX * 2;
-    const bottomReserve = 34;
+    const bottomReserve = 38;
     let y = 16;
 
     const extraerSrcLogo = (custom, selectorImg, fallbackUrl) => {
@@ -325,13 +325,30 @@ function imprimirInforme(inf) {
       return "PNG";
     };
 
+    const dibujarMarcaDeAguaFondo = () => {
+      const watermarkSrc = extraerSrcLogo(null, "#cbvPrintLogoCentro img", "img/logo.jpeg");
+      const fmtWater = detectarFormatoImg(watermarkSrc);
+      if (!watermarkSrc || !fmtWater) return;
+      try {
+        if (typeof doc.GState === "function" && typeof doc.setGState === "function") {
+          const gs = new doc.GState({ opacity: 0.08 });
+          doc.saveGraphicsState();
+          doc.setGState(gs);
+          doc.addImage(watermarkSrc, fmtWater, (pageW - 82) / 2, (pageH - 82) / 2, 82, 82);
+          doc.restoreGraphicsState();
+        }
+      } catch (_) {}
+    };
+
     const dibujarEncabezadoPagina = (esAnexo = false) => {
+      dibujarMarcaDeAguaFondo();
+
       const logoInst = extraerSrcLogo(entidad.logoBomberosCustom, "#headerLogos img:first-child", "img/logo_institucional.png");
       const logoTerr = extraerSrcLogo(entidad.logoTerritorioCustom, "#headerLogos img:nth-child(2)", "img/logo_territorial.png");
       const fmtInst = detectarFormatoImg(logoInst);
       const fmtTerr = detectarFormatoImg(logoTerr);
 
-      let topY = 12;
+      const topY = 12;
       if (logoInst && fmtInst) {
         try { doc.addImage(logoInst, fmtInst, marginX, topY, 16, 16); } catch (_) {}
       }
@@ -339,6 +356,7 @@ function imprimirInforme(inf) {
         try { doc.addImage(logoTerr, fmtTerr, pageW - marginX - 16, topY, 16, 16); } catch (_) {}
       }
 
+      doc.setTextColor(0, 0, 0);
       doc.setFont("helvetica", "bold");
       doc.setFontSize(10.5);
       doc.text(String(entidad.nombre || "CUERPO DE BOMBEROS VOLUNTARIOS"), pageW / 2, topY + 5, { align: "center" });
@@ -358,32 +376,39 @@ function imprimirInforme(inf) {
       y = topY + 24;
     };
 
-    const addWrapped = (label, texto, spaceAfter = 3) => {
+    const normalizarTextoPdf = (txt) =>
+      String(txt ?? "-")
+        .replace(/SpO\s*[,2₂]/gi, "SpO2")
+        .replace(/\s+/g, " ")
+        .trim() || "-";
+
+    const addWrapped = (label, texto, spaceAfter = 3.2) => {
+      const etiquetaBase = String(label || "").trim();
+      const etiqueta = `${etiquetaBase}: `;
+      const contenido = normalizarTextoPdf(texto);
       doc.setFontSize(9.2);
-      const lineas = doc.splitTextToSize(`${label}: ${texto || "-"}`, maxW);
+
+      doc.setFont("helvetica", "bold");
+      const anchoEtiqueta = doc.getTextWidth(etiqueta);
+      const lineas = doc.splitTextToSize(`${etiqueta}${contenido}`, maxW);
+
       lineas.forEach((ln, idx) => {
         if (y > pageH - bottomReserve) {
           doc.addPage();
           dibujarEncabezadoPagina(false);
         }
-        if (idx === 0 && label) {
-          const splitIdx = ln.indexOf(":");
-          if (splitIdx !== -1) {
-            const head = ln.slice(0, splitIdx + 1);
-            const rest = ln.slice(splitIdx + 1);
-            doc.setFont("helvetica", "bold");
-            doc.text(head, marginX, y);
-            doc.setFont("helvetica", "normal");
-            doc.text(rest, marginX + doc.getTextWidth(head), y);
-          } else {
-            doc.setFont("helvetica", "normal");
-            doc.text(ln, marginX, y);
-          }
+        doc.setTextColor(0, 0, 0);
+        if (idx === 0 && ln.startsWith(`${etiquetaBase}:`)) {
+          const resto = ln.slice(etiquetaBase.length + 1).trimStart();
+          doc.setFont("helvetica", "bold");
+          doc.text(etiqueta, marginX, y);
+          doc.setFont("helvetica", "normal");
+          doc.text(resto, marginX + anchoEtiqueta, y);
         } else {
           doc.setFont("helvetica", "normal");
           doc.text(ln, marginX, y);
         }
-        y += 4.5;
+        y += 4.6;
       });
       y += spaceAfter;
     };
@@ -403,11 +428,23 @@ function imprimirInforme(inf) {
       "3. OBSERVACIONES DEL LUGAR",
       `Alteración: ${inf.alteracion || "NO"} | Motivo: ${inf.motivoAlteracion || "-"}`
     );
-    addWrapped("4. DESCRIPCION SOBRE LA EMERGENCIA", inf.descripcion, 3.8);
-    addWrapped("5. HERIDOS", `${inf.huboHeridos || "NO"} (${inf.cantHeridos || 0}) — ${heridos.map(h => `${h.nombre} [${h.tipoDoc || "Por establecer"}: ${h.identificacion}]`).join(", ") || "-"}`);
-    addWrapped("6. MUERTOS", `${inf.huboMuertos || "NO"} (${inf.cantMuertos || 0}) — ${muertos.map(m => `${m.nombre} [${m.tipoDoc || "Por establecer"}: ${m.identificacion}]`).join(", ") || "-"}`);
-    addWrapped("7. DESAPARECIDOS", `${inf.huboDesaparecidos || "NO"} (${inf.cantDesaparecidos || 0}) — ${desaparecidos.map(d => `${d.nombre} [${d.tipoDoc || "Por establecer"}: ${d.identificacion}]`).join(", ") || "-"}`);
-    addWrapped("8. VEHICULOS IMPLICADOS", `${inf.huboVehiculos || "NO"} (${inf.cantVehiculos || 0}) — ${vehiculos.map(v => `${v.marca} / ${v.clase} / ${v.color} / ${v.tipo} / ${v.placa}`).join("; ") || "-"}`);
+    addWrapped("4. DESCRIPCION SOBRE LA EMERGENCIA", inf.descripcion, 4);
+    addWrapped(
+      "5. HERIDOS",
+      `${inf.huboHeridos || "NO"} (${inf.cantHeridos || 0}) — ${heridos.map(h => `${h.nombre} [${h.tipoDoc || "Por establecer"}: ${h.identificacion}]`).join(", ") || "-"}`
+    );
+    addWrapped(
+      "6. MUERTOS",
+      `${inf.huboMuertos || "NO"} (${inf.cantMuertos || 0}) — ${muertos.map(m => `${m.nombre} [${m.tipoDoc || "Por establecer"}: ${m.identificacion}]`).join(", ") || "-"}`
+    );
+    addWrapped(
+      "7. DESAPARECIDOS",
+      `${inf.huboDesaparecidos || "NO"} (${inf.cantDesaparecidos || 0}) — ${desaparecidos.map(d => `${d.nombre} [${d.tipoDoc || "Por establecer"}: ${d.identificacion}]`).join(", ") || "-"}`
+    );
+    addWrapped(
+      "8. VEHICULOS IMPLICADOS",
+      `${inf.huboVehiculos || "NO"} (${inf.cantVehiculos || 0}) — ${vehiculos.map(v => `${v.marca} / ${v.clase} / ${v.color} / ${v.tipo} / ${v.placa}`).join("; ") || "-"}`
+    );
     addWrapped("9. MAQUINA QUE INTERVINO", maquinas.map(m => `${m.num} - ${m.tipo}`).join("; ") || "-");
     addWrapped("10. PERSONAL QUE INTERVINO", personal.map(p => `${p.rango} - ${p.nombre} (${p.contacto})`).join("; ") || "-");
 
@@ -425,24 +462,13 @@ function imprimirInforme(inf) {
     const totalPages = doc.getNumberOfPages();
     doc.setPage(totalPages);
 
-    const watermarkSrc = extraerSrcLogo(null, "#cbvPrintLogoCentro img", "img/logo.jpeg");
-    const fmtWater = detectarFormatoImg(watermarkSrc);
-    if (watermarkSrc && fmtWater && typeof doc.GState === "function" && typeof doc.setGState === "function") {
-      try {
-        const gs = new doc.GState({ opacity: 0.12 });
-        doc.saveGraphicsState();
-        doc.setGState(gs);
-        doc.addImage(watermarkSrc, fmtWater, (pageW - 82) / 2, (pageH - 82) / 2, 82, 82);
-        doc.restoreGraphicsState();
-      } catch (_) {}
-    }
-
     const footerY = pageH - 18;
     const midX = pageW / 2;
     const leftCenter = (marginX + (midX - 8)) / 2;
     const rightCenter = ((midX + 8) + (pageW - marginX)) / 2;
 
     doc.setDrawColor(0, 0, 0);
+    doc.setTextColor(0, 0, 0);
     doc.setLineWidth(0.35);
     doc.line(marginX, footerY - 9, midX - 8, footerY - 9);
     doc.line(midX + 8, footerY - 9, pageW - marginX, footerY - 9);
