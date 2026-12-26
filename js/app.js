@@ -385,7 +385,7 @@ function imprimirInforme(inf) {
     const pageH = doc.internal.pageSize.getHeight();
     const marginX = 14;
     const maxW = pageW - marginX * 2;
-    const bottomReserve = 38;
+    const bottomReserve = requiereAnexo ? 38 : 42;
     let y = 16;
 
     const extraerSrcLogo = (custom, selectorImg, fallbackUrl) => {
@@ -574,9 +574,10 @@ function imprimirInforme(inf) {
     }
 
     const totalPages = doc.getNumberOfPages();
+    const esPaginaUnica = totalPages === 1;
     doc.setPage(totalPages);
 
-    const footerY = pageH - 18;
+    const footerY = esPaginaUnica ? pageH - 19 : pageH - 18;
     const midX = pageW / 2;
     const leftCenter = (marginX + (midX - 8)) / 2;
     const rightCenter = ((midX + 8) + (pageW - marginX)) / 2;
