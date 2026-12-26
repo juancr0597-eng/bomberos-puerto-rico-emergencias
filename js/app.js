@@ -577,21 +577,35 @@ function imprimirInforme(inf) {
     addWrapped("10. PERSONAL QUE INTERVINO", personal.map(p => `${p.rango} - ${p.nombre} (${p.contacto})`).join("; ") || "-");
 
     if (requiereAnexo) {
-      const tieneDetalleAnexo =
-        heridos.length > 0 || muertos.length > 0 || desaparecidos.length > 0 ||
-        vehiculos.length > 0 || maquinas.length > 0 || personal.length > 0;
-      if (tieneDetalleAnexo) {
+      const filasAnexo = [];
+      if (heridos.length > 1) {
+        filasAnexo.push(["Heridos", heridos.map(h => `${h.nombre} (${h.tipoDoc || "Por establecer"}: ${h.identificacion})`).join("; ")]);
+      }
+      if (muertos.length > 1) {
+        filasAnexo.push(["Muertos", muertos.map(m => `${m.nombre} (${m.tipoDoc || "Por establecer"}: ${m.identificacion})`).join("; ")]);
+      }
+      if (desaparecidos.length > 1) {
+        filasAnexo.push(["Desaparecidos", desaparecidos.map(d => `${d.nombre} (${d?.tipoDoc || "Por establecer"}: ${d.identificacion || ""})`).join("; ")]);
+      }
+      if (vehiculos.length > 1) {
+        filasAnexo.push(["Vehículos", vehiculos.map(v => `${v.marca} / ${v.clase} / ${v.color} / ${v.tipo} / ${v.placa}`).join("; ")]);
+      }
+      if (maquinas.length > 1) {
+        filasAnexo.push(["Máquinas", maquinas.map(m => `${m.num}: ${m.tipo}`).join("; ")]);
+      }
+      if (personal.length > 4) {
+        filasAnexo.push(["Personal", personal.map(u => `${u.rango} - ${u.nombre} (${u.contacto})`).join("; ")]);
+      }
+
+      if (filasAnexo.length > 0) {
         asegurarEspacio(16, true);
         doc.setFont("helvetica", "bold");
         doc.setFontSize(9.5);
         doc.text(`ANEXO INFORME DE EMERGENCIA — No. ${inf.numeroInforme || ""}`, marginX, y);
         y += 5.5;
-        addWrapped("Heridos", heridos.map(h => `${h.nombre} (${h.tipoDoc || "Por establecer"}: ${h.identificacion})`).join("; ") || "-", 2.8, true);
-        addWrapped("Muertos", muertos.map(m => `${m.nombre} (${m.tipoDoc || "Por establecer"}: ${m.identificacion})`).join("; ") || "-", 2.8, true);
-        addWrapped("Desaparecidos", desaparecidos.map(d => `${d.nombre} (${d?.tipoDoc || "Por establecer"}: ${d.identificacion || ""})`).join("; ") || "-", 2.8, true);
-        addWrapped("Vehículos", vehiculos.map(v => `${v.marca} / ${v.clase} / ${v.color} / ${v.tipo} / ${v.placa}`).join("; ") || "-", 2.8, true);
-        addWrapped("Máquinas", maquinas.map(m => `${m.num}: ${m.tipo}`).join("; ") || "-", 2.8, true);
-        addWrapped("Personal", personal.map(u => `${u.rango} - ${u.nombre} (${u.contacto})`).join("; ") || "-", 2.8, true);
+        filasAnexo.forEach(([etiqueta, detalle]) => {
+          addWrapped(etiqueta, detalle, 2.8, true);
+        });
       }
     }
 
