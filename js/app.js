@@ -468,15 +468,22 @@ function imprimirInforme(inf) {
       }
     };
 
-    const addWrapped = (label, texto, spaceAfter = 3.2, esAnexo = false, justificar = false) => {
+    const addWrapped = (label, texto, spaceAfter = 3.2, esAnexo = false, centrar = false) => {
       const etiqueta = `${String(label || "").trim()}:`;
       const contenido = normalizarTextoPdf(texto);
       const anchoUtil = maxW;
       const lineH = 4.6;
       doc.setFontSize(9.2);
 
-      const dibujarParrafosJustificados = (txt) => {
-        const bloques = String(txt)
+      // SOLO la descripción de la emergencia (5to parámetro = true) se centra
+      if (centrar) {
+        asegurarEspacio(lineH * 2, esAnexo);
+        doc.setFont("helvetica", "bold");
+        doc.setTextColor(0, 0, 0);
+        doc.text(etiqueta, pageW / 2, y, { align: "center" });
+        y += lineH;
+
+        const bloques = String(contenido)
           .split(/\n{2,}/)
           .map(b => b.replace(/\n+/g, " ").replace(/\s{2,}/g, " ").trim())
           .filter(Boolean);
@@ -484,61 +491,44 @@ function imprimirInforme(inf) {
         if (!bloques.length) {
           asegurarEspacio(lineH, esAnexo);
           doc.setFont("helvetica", "normal");
-          doc.text("-", marginX, y);
+          doc.text("-", pageW / 2, y, { align: "center" });
           y += lineH;
-          return;
-        }
-
-        bloques.forEach((bloque, bIdx) => {
-          const lineas = doc.splitTextToSize(bloque, anchoUtil);
-          lineas.forEach((ln, idx) => {
-            asegurarEspacio(lineH, esAnexo);
-            doc.setFont("helvetica", "normal");
-            doc.setTextColor(0, 0, 0);
-            const esUltimaLinea = idx === lineas.length - 1;
-            const anchoLinea = doc.getTextWidth(ln);
-
-            if (justificar && !esUltimaLinea && anchoLinea >= anchoUtil * 0.72) {
-              doc.text(ln, marginX, y, { align: "justify", maxWidth: anchoUtil });
-            } else {
-              doc.text(ln, marginX, y);
-            }
-            y += lineH;
+        } else {
+          bloques.forEach((bloque, bIdx) => {
+            const lineas = doc.splitTextToSize(bloque, anchoUtil);
+            lineas.forEach((ln) => {
+              asegurarEspacio(lineH, esAnexo);
+              doc.setFont("helvetica", "normal");
+              doc.setTextColor(0, 0, 0);
+              doc.text(ln, pageW / 2, y, { align: "center" });
+              y += lineH;
+            });
+            if (bIdx < bloques.length - 1) y += 1.8;
           });
-          if (bIdx < bloques.length - 1) y += 1.8;
-        });
-      };
-
-      if (justificar) {
-        asegurarEspacio(lineH * 2, esAnexo);
-        doc.setFont("helvetica", "bold");
-        doc.setTextColor(0, 0, 0);
-        doc.text(etiqueta, marginX, y);
-        y += lineH;
-        dibujarParrafosJustificados(contenido);
+        }
         y += spaceAfter;
         return;
       }
 
-      const etiquetaInline = `${etiqueta}`;
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(9.2);
-
-      asegurarEspacio(lineH + 2, esAnexo);
-      doc.setTextColor(0, 0, 0);
-      doc.text(etiquetaInline, marginX, y);
-
-      const anchoEtiqueta = Math.max(doc.getTextWidth(etiquetaInline) + 4.5, 48);
-      const partes = doc.splitTextToSize(contenido, Math.max(30, anchoUtil - anchoEtiqueta));
-
-      doc.setFont("helvetica", "normal");
-      doc.text(partes[0] || "-", marginX + anchoEtiqueta, y);
-      y += lineH;
-
-      partes.slice(1).forEach((ln) => {
+      // Todo lo demás queda pegado a la izquierda
+      const textoCompleto = `${etiqueta} ${contenido}`;
+      const lineas = doc.splitTextToSize(textoCompleto, anchoUtil);
+      lineas.forEach((ln, i) => {
         asegurarEspacio(lineH + 1, esAnexo);
-        doc.setFont("helvetica", "normal");
-        doc.text(ln, marginX, y);
+        doc.setTextColor(0, 0, 0);
+        if (i === 0 && ln.startsWith(etiqueta)) {
+          doc.setFont("helvetica", "bold");
+          doc.text(etiqueta, marginX, y, { align: "left" });
+          const resto = ln.slice(etiqueta.length).trimStart();
+          if (resto) {
+            const offset = doc.getTextWidth(etiqueta + " ");
+            doc.setFont("helvetica", "normal");
+            doc.text(resto, marginX + offset, y, { align: "left" });
+          }
+        } else {
+          doc.setFont("helvetica", "normal");
+          doc.text(ln, marginX, y, { align: "left" });
+        }
         y += lineH;
       });
       y += spaceAfter;
