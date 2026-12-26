@@ -520,17 +520,17 @@ function imprimirInforme(inf) {
         return;
       }
 
-const etiquetaInline = `${etiqueta} `;
+const etiquetaInline = `${etiqueta}`;
       doc.setFont("helvetica", "bold");
       doc.setFontSize(9.2);
-      const anchoEtiqueta = Math.max(doc.getTextWidth(etiquetaInline) + 3.2, 16);
-      const partes = doc.splitTextToSize(contenido, Math.max(30, anchoUtil - anchoEtiqueta));
-     
 
       asegurarEspacio(lineH + 2, esAnexo);
       doc.setTextColor(0, 0, 0);
-      doc.setFont("helvetica", "bold");
       doc.text(etiquetaInline, marginX, y);
+
+      const anchoEtiqueta = Math.max(doc.getTextWidth(etiquetaInline) + 4.5, 48);
+      const partes = doc.splitTextToSize(contenido, Math.max(30, anchoUtil - anchoEtiqueta));
+
       doc.setFont("helvetica", "normal");
       doc.text(partes[0] || "-", marginX + anchoEtiqueta, y);
       y += lineH;
