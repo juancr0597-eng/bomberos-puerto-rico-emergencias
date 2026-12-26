@@ -378,12 +378,14 @@ th { background: #f9fafb; font-weight: bold; }
   .cbv-print-firmas strong {
     font-weight: 700 !important;
   }
-  .cbv-print-pie-lema {
+.cbv-print-pie-lema {
     display: block !important;
     width: 100% !important;
-    margin-top: 28px !important;
+    box-sizing: border-box !important;
     break-inside: avoid !important;
     page-break-inside: avoid !important;
+    break-before: avoid !important;
+    page-break-before: avoid !important;
   }
   .cbv-linea-larga {
     width: 100% !important;
