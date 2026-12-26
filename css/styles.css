@@ -322,6 +322,22 @@ th { background: #f9fafb; font-weight: bold; }
     break-inside: auto !important;
     page-break-inside: auto !important;
   }
+  .cbv-print-tabla {
+    width: 100% !important;
+    border-collapse: collapse !important;
+  }
+  .cbv-print-tabla > thead {
+    display: table-header-group !important;
+  }
+  .cbv-print-tabla > tfoot {
+    display: table-footer-group !important;
+  }
+  .cbv-print-tabla > tbody > tr > td,
+  .cbv-print-tabla > tfoot > tr > td {
+    border: 0 !important;
+    padding: 0 !important;
+    background: transparent !important;
+  }
   .cbv-print-hoja h2,
   .cbv-print-hoja h3 {
     font-family: Arial, Helvetica, sans-serif !important;
