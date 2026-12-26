@@ -343,6 +343,8 @@ th { background: #f9fafb; font-weight: bold; }
     margin: 4px 0 !important;
     font-family: Arial, Helvetica, sans-serif !important;
     font-size: 12pt !important;
+    text-align: justify !important;
+    text-justify: inter-word !important;
     orphans: 3;
     widows: 3;
     break-inside: auto !important;
