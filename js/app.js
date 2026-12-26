@@ -520,7 +520,7 @@ function imprimirInforme(inf) {
         return;
       }
 
-const etiquetaInline = `${etiqueta}`;
+      const etiquetaInline = `${etiqueta}`;
       doc.setFont("helvetica", "bold");
       doc.setFontSize(9.2);
 
@@ -650,38 +650,38 @@ const etiquetaInline = `${etiqueta}`;
     doc.text("VALOR, ABNEGACIÓN Y DISCIPLINA", pageW / 2, footerY + 8.8, { align: "center" });
 
     const nombreArchivo = `${nombreSugerido}.pdf`;
-      const blob = doc.output("blob");
-      const url = URL.createObjectURL(blob);
+    const blob = doc.output("blob");
+    const url = URL.createObjectURL(blob);
 
-      const visor = window.open("", "_blank");
-      if (visor) {
-        visor.document.write(`
-          <!DOCTYPE html>
-          <html lang="es">
-          <head>
-            <meta charset="utf-8" />
-            <title>${nombreArchivo}</title>
-            <style>
-              html, body { margin: 0; height: 100%; background: #1e293b; font-family: sans-serif; }
-              .barra { display: flex; justify-content: space-between; align-items: center; padding: 8px 14px; background: #0f172a; color: #fff; }
-              .barra a { background: #2563eb; color: #fff; text-decoration: none; padding: 6px 12px; border-radius: 6px; font-size: 14px; font-weight: 600; }
-              iframe { width: 100%; height: calc(100% - 48px); border: 0; display: block; }
-            </style>
-          </head>
-          <body>
-            <div class="barra">
-              <span>${nombreArchivo}</span>
-              <a href="${url}" download="${nombreArchivo}">Descargar PDF</a>
-            </div>
-            <iframe src="${url}"></iframe>
-          </body>
-          </html>
-        `);
-        visor.document.close();
-      } else {
-        doc.save(nombreArchivo);
-      }
-      return;
+    const visor = window.open("", "_blank");
+    if (visor) {
+      visor.document.write(`
+        <!DOCTYPE html>
+        <html lang="es">
+        <head>
+          <meta charset="utf-8" />
+          <title>${nombreArchivo}</title>
+          <style>
+            html, body { margin: 0; height: 100%; background: #1e293b; font-family: sans-serif; }
+            .barra { display: flex; justify-content: space-between; align-items: center; padding: 8px 14px; background: #0f172a; color: #fff; }
+            .barra a { background: #2563eb; color: #fff; text-decoration: none; padding: 6px 12px; border-radius: 6px; font-size: 14px; font-weight: 600; }
+            iframe { width: 100%; height: calc(100% - 48px); border: 0; display: block; }
+          </style>
+        </head>
+        <body>
+          <div class="barra">
+            <span>${nombreArchivo}</span>
+            <a href="${url}" download="${nombreArchivo}">Descargar PDF</a>
+          </div>
+          <iframe src="${url}"></iframe>
+        </body>
+        </html>
+      `);
+      visor.document.close();
+    } else {
+      doc.save(nombreArchivo);
+    }
+    return;
   }
 
   const logos = typeof LOGOS_SVG !== "undefined" ? LOGOS_SVG : {};
@@ -945,7 +945,9 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     if (aviso) {
       aviso.textContent = msg;
-      aviso.style.color = ok ? "#15803d" : "#b91c1c";
+      aviso.classList.remove("ok", "error");
+      aviso.classList.add(ok ? "ok" : "error");
+      aviso.style.color = ok ? "#166534" : "#991b1b";
       aviso.style.fontWeight = "700";
     }
     input.style.borderColor = ok ? "" : "#b91c1c";
