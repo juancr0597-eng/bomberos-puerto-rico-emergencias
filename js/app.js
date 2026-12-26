@@ -378,38 +378,75 @@ function imprimirInforme(inf) {
 
     const normalizarTextoPdf = (txt) =>
       String(txt ?? "-")
-        .replace(/SpO\s*[,2₂]/gi, "SpO2")
-        .replace(/\s+/g, " ")
+        .replace(/\r\n?/g, "\n")
+        .replace(/SpO\s*[.,2₂]/gi, "SpO2")
+        .replace(/[ \t]+/g, " ")
+        .replace(/\n{3,}/g, "\n\n")
         .trim() || "-";
 
-    const addWrapped = (label, texto, spaceAfter = 3.2) => {
-      const etiquetaBase = String(label || "").trim();
-      const etiqueta = `${etiquetaBase}: `;
+    const asegurarEspacio = (altoNecesario, esAnexo = false) => {
+      if (y + altoNecesario > pageH - bottomReserve) {
+        doc.addPage();
+        dibujarEncabezadoPagina(esAnexo);
+      }
+    };
+
+    const addWrapped = (label, texto, spaceAfter = 3.2, esAnexo = false) => {
+      const etiqueta = `${String(label || "").trim()}: `;
       const contenido = normalizarTextoPdf(texto);
+      const anchoSeguro = maxW - 1.5;
       doc.setFontSize(9.2);
+
+      const parrafos = contenido.split("\n");
+      const primeraLineaTexto = parrafos[0] || "-";
 
       doc.setFont("helvetica", "bold");
       const anchoEtiqueta = doc.getTextWidth(etiqueta);
-      const lineas = doc.splitTextToSize(`${etiqueta}${contenido}`, maxW);
 
-      lineas.forEach((ln, idx) => {
-        if (y > pageH - bottomReserve) {
-          doc.addPage();
-          dibujarEncabezadoPagina(false);
-        }
+      if (anchoEtiqueta > anchoSeguro * 0.62) {
+        asegurarEspacio(9.2, esAnexo);
         doc.setTextColor(0, 0, 0);
-        if (idx === 0 && ln.startsWith(`${etiquetaBase}:`)) {
-          const resto = ln.slice(etiquetaBase.length + 1).trimStart();
-          doc.setFont("helvetica", "bold");
-          doc.text(etiqueta, marginX, y);
-          doc.setFont("helvetica", "normal");
-          doc.text(resto, marginX + anchoEtiqueta, y);
-        } else {
+        doc.setFont("helvetica", "bold");
+        doc.text(etiqueta.trim(), marginX, y);
+        y += 4.6;
+        const lineas = doc.splitTextToSize(contenido, anchoSeguro);
+        lineas.forEach((ln) => {
+          asegurarEspacio(4.6, esAnexo);
           doc.setFont("helvetica", "normal");
           doc.text(ln, marginX, y);
+          y += 4.6;
+        });
+        y += spaceAfter;
+        return;
+      }
+
+      const anchoRestoPrimera = Math.max(30, anchoSeguro - anchoEtiqueta);
+      const partesPrimera = doc.splitTextToSize(primeraLineaTexto, anchoRestoPrimera);
+
+      asegurarEspacio(4.6, esAnexo);
+      doc.setTextColor(0, 0, 0);
+      doc.setFont("helvetica", "bold");
+      doc.text(etiqueta, marginX, y);
+      doc.setFont("helvetica", "normal");
+      doc.text(partesPrimera[0] || "", marginX + anchoEtiqueta, y);
+      y += 4.6;
+
+      const lineasExtra = [
+        ...partesPrimera.slice(1),
+        ...parrafos.slice(1).flatMap((p) => (p.trim() ? doc.splitTextToSize(p.trim(), anchoSeguro) : [""]))
+      ];
+
+      lineasExtra.forEach((ln) => {
+        if (ln === "") {
+          y += 2.2;
+          return;
         }
+        asegurarEspacio(4.6, esAnexo);
+        doc.setFont("helvetica", "normal");
+        doc.text(ln, marginX, y);
         y += 4.6;
       });
+
       y += spaceAfter;
     };
 
@@ -451,12 +488,12 @@ function imprimirInforme(inf) {
     if (requiereAnexo) {
       doc.addPage();
       dibujarEncabezadoPagina(true);
-      addWrapped("Heridos", heridos.map(h => `${h.nombre} (${h.tipoDoc || "Por establecer"}: ${h.identificacion})`).join("; ") || "-");
-      addWrapped("Muertos", muertos.map(m => `${m.nombre} (${m.tipoDoc || "Por establecer"}: ${m.identificacion})`).join("; ") || "-");
-      addWrapped("Desaparecidos", desaparecidos.map(d => `${d.nombre} (${d.tipoDoc || "Por establecer"}: ${d.identificacion})`).join("; ") || "-");
-      addWrapped("Vehículos", vehiculos.map(v => `${v.marca} / ${v.clase} / ${v.color} / ${v.tipo} / ${v.placa}`).join("; ") || "-");
-      addWrapped("Máquinas", maquinas.map(m => `${m.num}: ${m.tipo}`).join("; ") || "-");
-      addWrapped("Personal", personal.map(u => `${u.rango} - ${u.nombre} (${u.contacto})`).join("; ") || "-");
+      addWrapped("Heridos", heridos.map(h => `${h.nombre} (${h.tipoDoc || "Por establecer"}: ${h.identificacion})`).join("; ") || "-", 3.2, true);
+      addWrapped("Muertos", muertos.map(m => `${m.nombre} (${m.tipoDoc || "Por establecer"}: ${m.identificacion})`).join("; ") || "-", 3.2, true);
+      addWrapped("Desaparecidos", desaparecidos.map(d => `${d.nombre} (${d.tipoDoc || "Por establecer"}: ${d.identificacion})`).join("; ") || "-", 3.2, true);
+      addWrapped("Vehículos", vehiculos.map(v => `${v.marca} / ${v.clase} / ${v.color} / ${v.tipo} / ${v.placa}`).join("; ") || "-", 3.2, true);
+      addWrapped("Máquinas", maquinas.map(m => `${m.num}: ${m.tipo}`).join("; ") || "-", 3.2, true);
+      addWrapped("Personal", personal.map(u => `${u.rango} - ${u.nombre} (${u.contacto})`).join("; ") || "-", 3.2, true);
     }
 
     const totalPages = doc.getNumberOfPages();
