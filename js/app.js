@@ -600,7 +600,7 @@ function imprimirInforme(inf) {
       dibujarEncabezadoPagina(true);
       addWrapped("Heridos", heridos.map(h => `${h.nombre} (${h.tipoDoc || "Por establecer"}: ${h.identificacion})`).join("; ") || "-", 3.2, true);
       addWrapped("Muertos", muertos.map(m => `${m.nombre} (${m.tipoDoc || "Por establecer"}: ${m.identificacion})`).join("; ") || "-", 3.2, true);
-      addWrapped("Desaparecidos", desaparecidos.map(d => `${d.nombre} (${m?.tipoDoc || "Por establecer"}: ${d.identificacion})`).join("; ") || "-", 3.2, true);
+      addWrapped("Desaparecidos", desaparecidos.map(d => `${d.nombre} (${d?.tipoDoc || "Por establecer"}: ${d.identificacion || ""})`).join("; ") || "-", 3.2, true);
       addWrapped("Vehículos", vehiculos.map(v => `${v.marca} / ${v.clase} / ${v.color} / ${v.tipo} / ${v.placa}`).join("; ") || "-", 3.2, true);
       addWrapped("Máquinas", maquinas.map(m => `${m.num}: ${m.tipo}`).join("; ") || "-", 3.2, true);
       addWrapped("Personal", personal.map(u => `${u.rango} - ${u.nombre} (${u.contacto})`).join("; ") || "-", 3.2, true);
@@ -673,7 +673,7 @@ function imprimirInforme(inf) {
         <div>${logo2}</div>
       </div>
       <p><strong>CLASE DE EVENTO:</strong> ${inf.claseEvento || "-"}</p>
-      <p style="text-align:justify;"><strong>4. DESCRIPCION SOBRE LA EMERGENCIA:</strong><br/>${inf.descripcion || "-"}</p>
+      <p class="cbv-justificado"><strong>4. DESCRIPCION SOBRE LA EMERGENCIA:</strong><br/>${inf.descripcion || "-"}</p>
       ${requiereAnexo ? `<div class="page-break"></div><h3>ANEXO INFORME DE EMERGENCIA No. ${inf.numeroInforme || ""}</h3>` : ""}
       ${pieFirmasYLema}
     </div>
