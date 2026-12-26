@@ -9,6 +9,8 @@
   <link rel="apple-touch-icon" href="img/logo_territorial.png?v=3" />
   <link rel="stylesheet" href="css/styles.css" />
   <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
   <style>
     header,
     .header,
@@ -231,7 +233,6 @@
       border-radius: 6px;
     }
     .aviso-numero {
-      display: block;
       margin-top: 4px;
       font-size: 0.82rem;
       font-weight: 700;
@@ -679,8 +680,6 @@
   <script src="js/db.js"></script>
   <script src="js/app.js"></script>
   <script src="./js/config-sync.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
   <script id="cbv-reporte-logos-script">
   (function () {
     const LOGO_INST = "img/logo_institucional.png";
@@ -727,20 +726,6 @@
         if (!yaTieneBarra) sheet.insertBefore(crearBarraLogos(), sheet.firstChild);
       });
     }
-    function esperarImagenesListas() {
-      const imgs = Array.from(document.querySelectorAll(".cbv-reporte-header-logos img, #headerLogos img"));
-      if (!imgs.length) return Promise.resolve();
-      return Promise.all(
-        imgs.map((img) => {
-          if (img.complete && img.naturalWidth > 0) return Promise.resolve();
-          return new Promise((resolve) => {
-            img.addEventListener("load", resolve, { once: true });
-            img.addEventListener("error", resolve, { once: true });
-            setTimeout(resolve, 600);
-          });
-        })
-      );
-    }
     document.addEventListener("DOMContentLoaded", () => {
       sincronizarLogosReportes();
       let timer = null;
@@ -751,18 +736,8 @@
       observer.observe(document.body, { childList: true, subtree: true });
     });
     window.addEventListener("beforeprint", sincronizarLogosReportes);
-    if (!window.__cbvPrintWrapped) {
-      window.__cbvPrintWrapped = true;
-      const originalPrint = window.print.bind(window);
-      window.print = function () {
-        sincronizarLogosReportes();
-        esperarImagenesListas().then(() => {
-          sincronizarLogosReportes();
-          originalPrint();
-        });
-      };
-    }
   })();
   </script>
 </body>
 </html>
+```[cite: 1]
