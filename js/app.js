@@ -468,11 +468,27 @@ function imprimirInforme(inf) {
       }
     };
 
-    const addWrapped = (label, texto, spaceAfter = 3.2, esAnexo = false) => {
+    const addWrapped = (label, texto, spaceAfter = 3.2, esAnexo = false, justificar = false) => {
       const etiqueta = `${String(label || "").trim()}: `;
       const contenido = normalizarTextoPdf(texto);
       const anchoSeguro = maxW - 1.5;
       doc.setFontSize(9.2);
+
+      const dibujarLinea = (ln, x, yPos, anchoDisp, esUltimaDelParrafo = false) => {
+        doc.setFont("helvetica", "normal");
+        const anchoTexto = doc.getTextWidth(ln);
+        const puedeJustificar =
+          justificar &&
+          !esUltimaDelParrafo &&
+          /\s/.test(ln) &&
+          anchoTexto >= anchoDisp * 0.72;
+
+        if (puedeJustificar) {
+          doc.text(ln, x, yPos, { align: "justify", maxWidth: anchoDisp });
+        } else {
+          doc.text(ln, x, yPos);
+        }
+      };
 
       const parrafos = contenido.split("\n");
       const primeraLineaTexto = parrafos[0] || "-";
@@ -486,12 +502,18 @@ function imprimirInforme(inf) {
         doc.setFont("helvetica", "bold");
         doc.text(etiqueta.trim(), marginX, y);
         y += 4.6;
-        const lineas = doc.splitTextToSize(contenido, anchoSeguro);
-        lineas.forEach((ln) => {
-          asegurarEspacio(4.6, esAnexo);
-          doc.setFont("helvetica", "normal");
-          doc.text(ln, marginX, y);
-          y += 4.6;
+        parrafos.forEach((p) => {
+          const lineas = p.trim() ? doc.splitTextToSize(p.trim(), anchoSeguro) : [""];
+          lineas.forEach((ln, idx) => {
+            if (ln === "") {
+              y += 2.2;
+              return;
+            }
+            asegurarEspacio(4.6, esAnexo);
+            const esUltima = idx === lineas.length - 1;
+            dibujarLinea(ln, marginX, y, anchoSeguro, esUltima);
+            y += 4.6;
+          });
         });
         y += spaceAfter;
         return;
@@ -504,23 +526,34 @@ function imprimirInforme(inf) {
       doc.setTextColor(0, 0, 0);
       doc.setFont("helvetica", "bold");
       doc.text(etiqueta, marginX, y);
-      doc.setFont("helvetica", "normal");
-      doc.text(partesPrimera[0] || "", marginX + anchoEtiqueta, y);
+      const hayContinuacionEnPrimerParrafo = partesPrimera.length > 1;
+      dibujarLinea(
+        partesPrimera[0] || "",
+        marginX + anchoEtiqueta,
+        y,
+        anchoRestoPrimera,
+        !hayContinuacionEnPrimerParrafo
+      );
       y += 4.6;
 
-      const lineasExtra = [
-        ...partesPrimera.slice(1),
-        ...parrafos.slice(1).flatMap((p) => (p.trim() ? doc.splitTextToSize(p.trim(), anchoSeguro) : [""]))
-      ];
+      const lineasExtra = [];
+      partesPrimera.slice(1).forEach((ln, idx, arr) => {
+        lineasExtra.push({ ln, esUltima: idx === arr.length - 1 });
+      });
+      parrafos.slice(1).forEach((p) => {
+        const sub = p.trim() ? doc.splitTextToSize(p.trim(), anchoSeguro) : [""];
+        sub.forEach((ln, idx) => {
+          lineasExtra.push({ ln, esUltima: ln === "" ? true : idx === sub.length - 1 });
+        });
+      });
 
-      lineasExtra.forEach((ln) => {
+      lineasExtra.forEach(({ ln, esUltima }) => {
         if (ln === "") {
           y += 2.2;
           return;
         }
         asegurarEspacio(4.6, esAnexo);
-        doc.setFont("helvetica", "normal");
-        doc.text(ln, marginX, y);
+        dibujarLinea(ln, marginX, y, anchoSeguro, esUltima);
         y += 4.6;
       });
 
@@ -542,7 +575,7 @@ function imprimirInforme(inf) {
       "3. OBSERVACIONES DEL LUGAR",
       `Alteración: ${inf.alteracion || "NO"} | Motivo: ${inf.motivoAlteracion || "-"}`
     );
-    addWrapped("4. DESCRIPCION SOBRE LA EMERGENCIA", inf.descripcion, 4);
+    addWrapped("4. DESCRIPCION SOBRE LA EMERGENCIA", inf.descripcion, 4, false, true);
     addWrapped(
       "5. HERIDOS",
       `${inf.huboHeridos || "NO"} (${inf.cantHeridos || 0}) — ${heridos.map(h => `${h.nombre} [${h.tipoDoc || "Por establecer"}: ${h.identificacion}]`).join(", ") || "-"}`
@@ -567,7 +600,7 @@ function imprimirInforme(inf) {
       dibujarEncabezadoPagina(true);
       addWrapped("Heridos", heridos.map(h => `${h.nombre} (${h.tipoDoc || "Por establecer"}: ${h.identificacion})`).join("; ") || "-", 3.2, true);
       addWrapped("Muertos", muertos.map(m => `${m.nombre} (${m.tipoDoc || "Por establecer"}: ${m.identificacion})`).join("; ") || "-", 3.2, true);
-      addWrapped("Desaparecidos", desaparecidos.map(d => `${d.nombre} (${d.tipoDoc || "Por establecer"}: ${d.identificacion})`).join("; ") || "-", 3.2, true);
+      addWrapped("Desaparecidos", desaparecidos.map(d => `${d.nombre} (${m?.tipoDoc || "Por establecer"}: ${d.identificacion})`).join("; ") || "-", 3.2, true);
       addWrapped("Vehículos", vehiculos.map(v => `${v.marca} / ${v.clase} / ${v.color} / ${v.tipo} / ${v.placa}`).join("; ") || "-", 3.2, true);
       addWrapped("Máquinas", maquinas.map(m => `${m.num}: ${m.tipo}`).join("; ") || "-", 3.2, true);
       addWrapped("Personal", personal.map(u => `${u.rango} - ${u.nombre} (${u.contacto})`).join("; ") || "-", 3.2, true);
@@ -640,7 +673,7 @@ function imprimirInforme(inf) {
         <div>${logo2}</div>
       </div>
       <p><strong>CLASE DE EVENTO:</strong> ${inf.claseEvento || "-"}</p>
-      <p><strong>4. DESCRIPCION SOBRE LA EMERGENCIA:</strong><br/>${inf.descripcion || "-"}</p>
+      <p style="text-align:justify;"><strong>4. DESCRIPCION SOBRE LA EMERGENCIA:</strong><br/>${inf.descripcion || "-"}</p>
       ${requiereAnexo ? `<div class="page-break"></div><h3>ANEXO INFORME DE EMERGENCIA No. ${inf.numeroInforme || ""}</h3>` : ""}
       ${pieFirmasYLema}
     </div>
