@@ -360,12 +360,26 @@ function imprimirInforme(inf) {
       </table>
     </div>
   `;
+  const pieEl = printSheet.querySelector(".cbv-print-pie-lema");
+  const aplicarPieAlFondo = () => {
+    if (!pieEl) return;
+    pieEl.style.marginTop = "28px";
+    const altoPaginaUtil = 980;
+    const alturaTotal = printSheet.getBoundingClientRect().height || printSheet.scrollHeight;
+    const restoUltimaPagina = altoPaginaUtil - (alturaTotal % altoPaginaUtil);
+    const altoPie = pieEl.getBoundingClientRect().height || 95;
+    if (restoUltimaPagina > altoPie + 24 && restoUltimaPagina < altoPaginaUtil - 40) {
+      pieEl.style.marginTop = `${Math.floor(restoUltimaPagina - altoPie - 8)}px`;
+    }
+  };
   const restaurarTitulo = () => {
     document.title = tituloOriginal;
+    if (pieEl) pieEl.style.marginTop = "28px";
     window.removeEventListener("afterprint", restaurarTitulo);
   };
   window.addEventListener("afterprint", restaurarTitulo);
   document.title = nombreSugerido;
+  aplicarPieAlFondo();
   window.print();
   setTimeout(restaurarTitulo, 1500);
 }
