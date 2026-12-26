@@ -385,7 +385,7 @@ function imprimirInforme(inf) {
     const pageH = doc.internal.pageSize.getHeight();
     const marginX = 14;
     const maxW = pageW - marginX * 2;
-    const bottomReserve = requiereAnexo ? 38 : 42;
+    const bottomReserve = requiereAnexo ? 28 : 30;
     let y = 16;
 
     const extraerSrcLogo = (custom, selectorImg, fallbackUrl) => {
@@ -577,21 +577,35 @@ function imprimirInforme(inf) {
     addWrapped("10. PERSONAL QUE INTERVINO", personal.map(p => `${p.rango} - ${p.nombre} (${p.contacto})`).join("; ") || "-");
 
     if (requiereAnexo) {
-      doc.addPage();
-      dibujarEncabezadoPagina(true);
-      addWrapped("Heridos", heridos.map(h => `${h.nombre} (${h.tipoDoc || "Por establecer"}: ${h.identificacion})`).join("; ") || "-", 3.2, true);
-      addWrapped("Muertos", muertos.map(m => `${m.nombre} (${m.tipoDoc || "Por establecer"}: ${m.identificacion})`).join("; ") || "-", 3.2, true);
-      addWrapped("Desaparecidos", desaparecidos.map(d => `${d.nombre} (${d?.tipoDoc || "Por establecer"}: ${d.identificacion || ""})`).join("; ") || "-", 3.2, true);
-      addWrapped("Vehículos", vehiculos.map(v => `${v.marca} / ${v.clase} / ${v.color} / ${v.tipo} / ${v.placa}`).join("; ") || "-", 3.2, true);
-      addWrapped("Máquinas", maquinas.map(m => `${m.num}: ${m.tipo}`).join("; ") || "-", 3.2, true);
-      addWrapped("Personal", personal.map(u => `${u.rango} - ${u.nombre} (${u.contacto})`).join("; ") || "-", 3.2, true);
+      const tieneDetalleAnexo =
+        heridos.length > 0 || muertos.length > 0 || desaparecidos.length > 0 ||
+        vehiculos.length > 0 || maquinas.length > 0 || personal.length > 0;
+      if (tieneDetalleAnexo) {
+        asegurarEspacio(16, true);
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(9.5);
+        doc.text(`ANEXO INFORME DE EMERGENCIA — No. ${inf.numeroInforme || ""}`, marginX, y);
+        y += 5.5;
+        addWrapped("Heridos", heridos.map(h => `${h.nombre} (${h.tipoDoc || "Por establecer"}: ${h.identificacion})`).join("; ") || "-", 2.8, true);
+        addWrapped("Muertos", muertos.map(m => `${m.nombre} (${m.tipoDoc || "Por establecer"}: ${m.identificacion})`).join("; ") || "-", 2.8, true);
+        addWrapped("Desaparecidos", desaparecidos.map(d => `${d.nombre} (${d?.tipoDoc || "Por establecer"}: ${d.identificacion || ""})`).join("; ") || "-", 2.8, true);
+        addWrapped("Vehículos", vehiculos.map(v => `${v.marca} / ${v.clase} / ${v.color} / ${v.tipo} / ${v.placa}`).join("; ") || "-", 2.8, true);
+        addWrapped("Máquinas", maquinas.map(m => `${m.num}: ${m.tipo}`).join("; ") || "-", 2.8, true);
+        addWrapped("Personal", personal.map(u => `${u.rango} - ${u.nombre} (${u.contacto})`).join("; ") || "-", 2.8, true);
+      }
     }
 
     const totalPages = doc.getNumberOfPages();
-    const esPaginaUnica = totalPages === 1;
     doc.setPage(totalPages);
 
-    const footerY = esPaginaUnica ? pageH - 19 : pageH - 18;
+    const footerBlockHeight = 22;
+    if (y + footerBlockHeight > pageH - 10) {
+      doc.addPage();
+      dibujarEncabezadoPagina(requiereAnexo);
+      doc.setPage(doc.getNumberOfPages());
+    }
+
+    const footerY = pageH - 17;
     const midX = pageW / 2;
     const leftCenter = (marginX + (midX - 8)) / 2;
     const rightCenter = ((midX + 8) + (pageW - marginX)) / 2;
@@ -655,7 +669,7 @@ function imprimirInforme(inf) {
       </div>
       <p><strong>CLASE DE EVENTO:</strong> ${inf.claseEvento || "-"}</p>
       <p class="cbv-justificado"><strong>4. DESCRIPCION SOBRE LA EMERGENCIA:</strong><br/>${inf.descripcion || "-"}</p>
-      ${requiereAnexo ? `<div class="page-break"></div><h3>ANEXO INFORME DE EMERGENCIA No. ${inf.numeroInforme || ""}</h3>` : ""}
+      ${requiereAnexo ? `<h3 style="margin-top:12px;">ANEXO INFORME DE EMERGENCIA No. ${inf.numeroInforme || ""}</h3>` : ""}
       ${pieFirmasYLema}
     </div>
   `;
