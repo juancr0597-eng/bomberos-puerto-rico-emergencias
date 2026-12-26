@@ -649,12 +649,8 @@ const etiquetaInline = `${etiqueta}`;
     doc.setFontSize(9.5);
     doc.text("VALOR, ABNEGACIÓN Y DISCIPLINA", pageW / 2, footerY + 8.8, { align: "center" });
 
-    const blobUrl = doc.output("bloburl");
-    const ventana = window.open(blobUrl, "_blank");
-    if (!ventana) {
-      doc.save(`${nombreSugerido}.pdf`);
-    }
-    return;
+    doc.save(`${nombreSugerido}.pdf`);
+      return;
   }
 
   const logos = typeof LOGOS_SVG !== "undefined" ? LOGOS_SVG : {};
