@@ -307,7 +307,7 @@ function imprimirInforme(inf) {
   const nombreSugerido = `Informe_Emergencia_${numLimpio}${fechaLimpia ? "_" + fechaLimpia : ""}`;
 
   const pieFirmasYLema = `
-    <div class="cbv-print-pie-lema" style="margin-top:24px; width:100%;">
+    <div class="cbv-print-pie-lema" style="margin-top:28px; width:100%;">
       <div class="cbv-print-firmas">
         <div><strong>COMANDANTE</strong><br/>${inf.comandante || ""}</div>
         <div><strong>JEFE DE OPERACIÓN</strong><br/>${inf.jefeOperacion || ""}</div>
@@ -353,14 +353,10 @@ function imprimirInforme(inf) {
                 <p><strong>Máquinas:</strong> ${maquinas.map(m => `${m.num}: ${m.tipo}`).join("; ") || "-"}</p>
                 <p><strong>Personal:</strong> ${personal.map(u => `${u.rango} - ${u.nombre} (${u.contacto})`).join("; ") || "-"}</p>
               ` : ""}
+              ${pieFirmasYLema}
             </td>
           </tr>
         </tbody>
-        <tfoot>
-          <tr>
-            <td>${pieFirmasYLema}</td>
-          </tr>
-        </tfoot>
       </table>
     </div>
   `;
