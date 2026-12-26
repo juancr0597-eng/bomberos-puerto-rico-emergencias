@@ -534,7 +534,7 @@ function imprimirInforme(inf) {
       y += lineH;
 
       partes.slice(1).forEach((ln) => {
-        asegurarEspacio(lineH, esAnexo);
+        asegurarEspacio(lineH + 2.5, esAnexo);
         doc.text(ln, marginX, y);
         y += lineH;
       });
