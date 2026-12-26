@@ -468,57 +468,14 @@ function imprimirInforme(inf) {
       }
     };
 
-    const addWrapped = (label, texto, spaceAfter = 3.2, esAnexo = false, centrar = false) => {
+    const addWrapped = (label, texto, spaceAfter = 3.2, esAnexo = false) => {
       const etiqueta = `${String(label || "").trim()}:`;
       const contenido = normalizarTextoPdf(texto);
       const anchoUtil = maxW;
       const lineH = 4.6;
       doc.setFontSize(9.2);
 
-      // SOLO la descripción de la emergencia (5to parámetro = true) se centra
-      if (centrar) {
-        asegurarEspacio(lineH * 2, esAnexo);
-        doc.setFont("helvetica", "bold");
-        doc.setTextColor(0, 0, 0);
-        doc.text(etiqueta, marginX, y, { align: "left" });
-        y += lineH;
-
-        const bloques = String(contenido)
-          .split(/\n{2,}/)
-          .map(b => b.replace(/\n+/g, " ").replace(/\s{2,}/g, " ").trim())
-          .filter(Boolean);
-
-        if (!bloques.length) {
-          asegurarEspacio(lineH, esAnexo);
-          doc.setFont("helvetica", "normal");
-          doc.text("-", marginX, y, { align: "left" });
-          y += lineH;
-        } else {
-          bloques.forEach((bloque, bIdx) => {
-            const lineas = doc.splitTextToSize(bloque, anchoUtil);
-            lineas.forEach((ln, idx) => {
-              asegurarEspacio(lineH, esAnexo);
-              doc.setFont("helvetica", "normal");
-              doc.setTextColor(0, 0, 0);
-              const esUltimaLinea = idx === lineas.length - 1;
-              const anchoLinea = doc.getTextWidth(ln);
-
-              if (!esUltimaLinea && anchoLinea >= anchoUtil * 0.72) {
-                doc.text(ln, marginX, y, { align: "justify", maxWidth: anchoUtil });
-              } else {
-                doc.text(ln, marginX, y, { align: "left" });
-              }
-              y += lineH;
-            });
-            if (bIdx < bloques.length - 1) y += 1.8;
-          });
-        }
-        y += spaceAfter;
-        return;
-      }
-      }
-
-      // Todo lo demás pegado a la izquierda (sin tabulación de 48 mm)
+      // Todo pegado a la izquierda (sin tabulación de 48 mm)
       const textoCompleto = `${etiqueta} ${contenido}`;
       const lineas = doc.splitTextToSize(textoCompleto, anchoUtil);
       lineas.forEach((ln, i) => {
@@ -557,7 +514,67 @@ function imprimirInforme(inf) {
       "3. OBSERVACIONES DEL LUGAR",
       `Alteración: ${inf.alteracion || "NO"} | Motivo: ${inf.motivoAlteracion || "-"}`
     );
-    addWrapped("4. DESCRIPCION SOBRE LA EMERGENCIA", inf.descripcion, 4, false, true);
+
+    // 4. DESCRIPCION SOBRE LA EMERGENCIA — título y párrafo a la izquierda, justificado
+    {
+      const etiqueta4 = "4. DESCRIPCION SOBRE LA EMERGENCIA:";
+      const contenido4 = normalizarTextoPdf(inf.descripcion);
+      const lineH4 = 4.6;
+
+      asegurarEspacio(lineH4 * 2, false);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(9.2);
+      doc.setTextColor(0, 0, 0);
+      doc.text(etiqueta4, marginX, y, { align: "left" });
+      y += lineH4;
+
+      const dibujarLineaJustificada = (textoLinea, x, yPos, anchoMax) => {
+        const palabras = textoLinea.trim().split(/\s+/).filter(Boolean);
+        if (palabras.length <= 1) {
+          doc.text(textoLinea.trim(), x, yPos, { align: "left" });
+          return;
+        }
+        const anchoPalabras = palabras.reduce((acc, p) => acc + doc.getTextWidth(p), 0);
+        const espacioExtra = (anchoMax - anchoPalabras) / (palabras.length - 1);
+        let cursorX = x;
+        palabras.forEach((p, idx) => {
+          doc.text(p, cursorX, yPos, { align: "left" });
+          cursorX += doc.getTextWidth(p) + (idx < palabras.length - 1 ? espacioExtra : 0);
+        });
+      };
+
+      const bloques4 = String(contenido4)
+        .split(/\n{2,}/)
+        .map(b => b.replace(/\n+/g, " ").replace(/\s{2,}/g, " ").trim())
+        .filter(Boolean);
+
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(9.2);
+      if (!bloques4.length) {
+        asegurarEspacio(lineH4, false);
+        doc.text("-", marginX, y, { align: "left" });
+        y += lineH4;
+      } else {
+        bloques4.forEach((bloque, bIdx) => {
+          const lineas4 = doc.splitTextToSize(bloque, maxW);
+          lineas4.forEach((ln, i) => {
+            asegurarEspacio(lineH4, false);
+            doc.setFont("helvetica", "normal");
+            doc.setTextColor(0, 0, 0);
+            const esUltima = i === lineas4.length - 1;
+            if (!esUltima && doc.getTextWidth(ln) >= maxW * 0.72) {
+              dibujarLineaJustificada(ln, marginX, y, maxW);
+            } else {
+              doc.text(ln, marginX, y, { align: "left" });
+            }
+            y += lineH4;
+          });
+          if (bIdx < bloques4.length - 1) y += 1.8;
+        });
+      }
+      y += 4;
+    }
+
     addWrapped(
       "5. HERIDOS",
       `${inf.huboHeridos || "NO"} (${inf.cantHeridos || 0}) — ${heridos.map(h => `${h.nombre} [${h.tipoDoc || "Por establecer"}: ${h.identificacion}]`).join(", ") || "-"}`
