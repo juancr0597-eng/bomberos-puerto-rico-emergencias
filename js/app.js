@@ -287,9 +287,6 @@ async function eliminarInforme(idx) {
   if (typeof window.refrescarConsecutivoCBV === "function") window.refrescarConsecutivoCBV(false);
 }
 function imprimirInforme(inf) {
-  const logos = typeof LOGOS_SVG !== "undefined" ? LOGOS_SVG : {};
-  const logo1 = entidad.logoBomberosCustom ? `<img src="${entidad.logoBomberosCustom}" width="55" />` : (logos.bomberos || "");
-  const logo2 = entidad.logoTerritorioCustom ? `<img src="${entidad.logoTerritorioCustom}" width="55" />` : (logos.territorio || "");
   const heridos = inf.heridos || [];
   const muertos = inf.muertos || [];
   const desaparecidos = inf.desaparecidos || [];
@@ -299,13 +296,187 @@ function imprimirInforme(inf) {
   const requiereAnexo =
     heridos.length > 1 || muertos.length > 1 || desaparecidos.length > 1 ||
     vehiculos.length > 1 || maquinas.length > 1 || personal.length > 4;
-  const printSheet = document.getElementById("printSheet");
-  if (!printSheet) return;
+
   const numLimpio = String(inf.numeroInforme || "SIN_NUMERO").replace(/[^\w-]/g, "_");
   const fechaLimpia = String(inf.fecha || "").replace(/[^\w-]/g, "_");
-  const tituloOriginal = document.title;
   const nombreSugerido = `Informe_Emergencia_${numLimpio}${fechaLimpia ? "_" + fechaLimpia : ""}`;
 
+  const JsPDF = window.jspdf?.jsPDF;
+  if (JsPDF) {
+    const doc = new JsPDF({ unit: "mm", format: "letter", orientation: "portrait" });
+    const pageW = doc.internal.pageSize.getWidth();
+    const pageH = doc.internal.pageSize.getHeight();
+    const marginX = 14;
+    const maxW = pageW - marginX * 2;
+    const bottomReserve = 34;
+    let y = 16;
+
+    const extraerSrcLogo = (custom, selectorImg, fallbackUrl) => {
+      if (typeof custom === "string" && custom.startsWith("data:image")) return custom;
+      const imgEl = document.querySelector(selectorImg);
+      if (imgEl && imgEl.complete && imgEl.naturalWidth > 0) return imgEl.src;
+      return fallbackUrl;
+    };
+
+    const detectarFormatoImg = (src) => {
+      if (!src) return null;
+      if (src.includes("image/png") || /\.png(\?|$)/i.test(src)) return "PNG";
+      if (src.includes("image/jpeg") || src.includes("image/jpg") || /\.(jpe?g)(\?|$)/i.test(src)) return "JPEG";
+      return "PNG";
+    };
+
+    const dibujarEncabezadoPagina = (esAnexo = false) => {
+      const logoInst = extraerSrcLogo(entidad.logoBomberosCustom, "#headerLogos img:first-child", "img/logo_institucional.png");
+      const logoTerr = extraerSrcLogo(entidad.logoTerritorioCustom, "#headerLogos img:nth-child(2)", "img/logo_territorial.png");
+      const fmtInst = detectarFormatoImg(logoInst);
+      const fmtTerr = detectarFormatoImg(logoTerr);
+
+      let topY = 12;
+      if (logoInst && fmtInst) {
+        try { doc.addImage(logoInst, fmtInst, marginX, topY, 16, 16); } catch (_) {}
+      }
+      if (logoTerr && fmtTerr) {
+        try { doc.addImage(logoTerr, fmtTerr, pageW - marginX - 16, topY, 16, 16); } catch (_) {}
+      }
+
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(10.5);
+      doc.text(String(entidad.nombre || "CUERPO DE BOMBEROS VOLUNTARIOS"), pageW / 2, topY + 5, { align: "center" });
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(8.5);
+      doc.text(`NIT: ${entidad.nit || ""} • ${entidad.municipio || ""}`, pageW / 2, topY + 10, { align: "center" });
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(10);
+      const titulo = esAnexo
+        ? `ANEXO INFORME DE EMERGENCIA — No. ${inf.numeroInforme || ""}`
+        : `INFORME DE EMERGENCIA — No. ${inf.numeroInforme || ""}`;
+      doc.text(titulo, pageW / 2, topY + 15.5, { align: "center" });
+
+      doc.setDrawColor(0, 0, 0);
+      doc.setLineWidth(0.5);
+      doc.line(marginX, topY + 18.5, pageW - marginX, topY + 18.5);
+      y = topY + 24;
+    };
+
+    const addWrapped = (label, texto, spaceAfter = 3) => {
+      doc.setFontSize(9.2);
+      const lineas = doc.splitTextToSize(`${label}: ${texto || "-"}`, maxW);
+      lineas.forEach((ln, idx) => {
+        if (y > pageH - bottomReserve) {
+          doc.addPage();
+          dibujarEncabezadoPagina(false);
+        }
+        if (idx === 0 && label) {
+          const splitIdx = ln.indexOf(":");
+          if (splitIdx !== -1) {
+            const head = ln.slice(0, splitIdx + 1);
+            const rest = ln.slice(splitIdx + 1);
+            doc.setFont("helvetica", "bold");
+            doc.text(head, marginX, y);
+            doc.setFont("helvetica", "normal");
+            doc.text(rest, marginX + doc.getTextWidth(head), y);
+          } else {
+            doc.setFont("helvetica", "normal");
+            doc.text(ln, marginX, y);
+          }
+        } else {
+          doc.setFont("helvetica", "normal");
+          doc.text(ln, marginX, y);
+        }
+        y += 4.5;
+      });
+      y += spaceAfter;
+    };
+
+    dibujarEncabezadoPagina(false);
+
+    addWrapped("CLASE DE EVENTO", inf.claseEvento);
+    addWrapped(
+      "1. LUGAR, FECHA Y HORA DE LA EMERGENCIA",
+      `Zona ${inf.zona || "-"} | Fecha: ${inf.fecha || "-"} | Llamada: ${inf.horaLlamada || "-"} | Salida: ${inf.horaSalida || "-"} | Llegada: ${inf.horaLlegada || "-"} | Barrio/Vereda: ${inf.barrioVereda || "-"} | Dirección: ${inf.direccion || "-"}`
+    );
+    addWrapped(
+      "2. PERSONA QUE REPORTA",
+      `${inf.reporta?.nombre || "-"} | Tipo Doc: ${inf.reporta?.tipoDoc || ""} | Identificación: ${inf.reporta?.identificacion || "-"} | Teléfono: ${inf.reporta?.telefono || "-"}`
+    );
+    addWrapped(
+      "3. OBSERVACIONES DEL LUGAR",
+      `Alteración: ${inf.alteracion || "NO"} | Motivo: ${inf.motivoAlteracion || "-"}`
+    );
+    addWrapped("4. DESCRIPCION SOBRE LA EMERGENCIA", inf.descripcion, 3.8);
+    addWrapped("5. HERIDOS", `${inf.huboHeridos || "NO"} (${inf.cantHeridos || 0}) — ${heridos.map(h => `${h.nombre} [${h.tipoDoc || "Por establecer"}: ${h.identificacion}]`).join(", ") || "-"}`);
+    addWrapped("6. MUERTOS", `${inf.huboMuertos || "NO"} (${inf.cantMuertos || 0}) — ${muertos.map(m => `${m.nombre} [${m.tipoDoc || "Por establecer"}: ${m.identificacion}]`).join(", ") || "-"}`);
+    addWrapped("7. DESAPARECIDOS", `${inf.huboDesaparecidos || "NO"} (${inf.cantDesaparecidos || 0}) — ${desaparecidos.map(d => `${d.nombre} [${d.tipoDoc || "Por establecer"}: ${d.identificacion}]`).join(", ") || "-"}`);
+    addWrapped("8. VEHICULOS IMPLICADOS", `${inf.huboVehiculos || "NO"} (${inf.cantVehiculos || 0}) — ${vehiculos.map(v => `${v.marca} / ${v.clase} / ${v.color} / ${v.tipo} / ${v.placa}`).join("; ") || "-"}`);
+    addWrapped("9. MAQUINA QUE INTERVINO", maquinas.map(m => `${m.num} - ${m.tipo}`).join("; ") || "-");
+    addWrapped("10. PERSONAL QUE INTERVINO", personal.map(p => `${p.rango} - ${p.nombre} (${p.contacto})`).join("; ") || "-");
+
+    if (requiereAnexo) {
+      doc.addPage();
+      dibujarEncabezadoPagina(true);
+      addWrapped("Heridos", heridos.map(h => `${h.nombre} (${h.tipoDoc || "Por establecer"}: ${h.identificacion})`).join("; ") || "-");
+      addWrapped("Muertos", muertos.map(m => `${m.nombre} (${m.tipoDoc || "Por establecer"}: ${m.identificacion})`).join("; ") || "-");
+      addWrapped("Desaparecidos", desaparecidos.map(d => `${d.nombre} (${d.tipoDoc || "Por establecer"}: ${d.identificacion})`).join("; ") || "-");
+      addWrapped("Vehículos", vehiculos.map(v => `${v.marca} / ${v.clase} / ${v.color} / ${v.tipo} / ${v.placa}`).join("; ") || "-");
+      addWrapped("Máquinas", maquinas.map(m => `${m.num}: ${m.tipo}`).join("; ") || "-");
+      addWrapped("Personal", personal.map(u => `${u.rango} - ${u.nombre} (${u.contacto})`).join("; ") || "-");
+    }
+
+    const totalPages = doc.getNumberOfPages();
+    doc.setPage(totalPages);
+
+    const watermarkSrc = extraerSrcLogo(null, "#cbvPrintLogoCentro img", "img/logo.jpeg");
+    const fmtWater = detectarFormatoImg(watermarkSrc);
+    if (watermarkSrc && fmtWater && typeof doc.GState === "function" && typeof doc.setGState === "function") {
+      try {
+        const gs = new doc.GState({ opacity: 0.12 });
+        doc.saveGraphicsState();
+        doc.setGState(gs);
+        doc.addImage(watermarkSrc, fmtWater, (pageW - 82) / 2, (pageH - 82) / 2, 82, 82);
+        doc.restoreGraphicsState();
+      } catch (_) {}
+    }
+
+    const footerY = pageH - 18;
+    const midX = pageW / 2;
+    const leftCenter = (marginX + (midX - 8)) / 2;
+    const rightCenter = ((midX + 8) + (pageW - marginX)) / 2;
+
+    doc.setDrawColor(0, 0, 0);
+    doc.setLineWidth(0.35);
+    doc.line(marginX, footerY - 9, midX - 8, footerY - 9);
+    doc.line(midX + 8, footerY - 9, pageW - marginX, footerY - 9);
+
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(8.8);
+    doc.text("COMANDANTE", leftCenter, footerY - 4.5, { align: "center" });
+    doc.text("JEFE DE OPERACIÓN", rightCenter, footerY - 4.5, { align: "center" });
+
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8.2);
+    if (inf.comandante) doc.text(String(inf.comandante), leftCenter, footerY - 0.5, { align: "center" });
+    if (inf.jefeOperacion) doc.text(String(inf.jefeOperacion), rightCenter, footerY - 0.5, { align: "center" });
+
+    doc.setLineWidth(0.6);
+    doc.line(marginX, footerY + 3.5, pageW - marginX, footerY + 3.5);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(9.5);
+    doc.text("VALOR, ABNEGACIÓN Y DISCIPLINA", pageW / 2, footerY + 8.8, { align: "center" });
+
+    const blobUrl = doc.output("bloburl");
+    const ventana = window.open(blobUrl, "_blank");
+    if (!ventana) {
+      doc.save(`${nombreSugerido}.pdf`);
+    }
+    return;
+  }
+
+  const logos = typeof LOGOS_SVG !== "undefined" ? LOGOS_SVG : {};
+  const logo1 = entidad.logoBomberosCustom ? `<img src="${entidad.logoBomberosCustom}" width="55" />` : (logos.bomberos || "");
+  const logo2 = entidad.logoTerritorioCustom ? `<img src="${entidad.logoTerritorioCustom}" width="55" />` : (logos.territorio || "");
+  const printSheet = document.getElementById("printSheet");
+  if (!printSheet) return;
+  const tituloOriginal = document.title;
   const pieFirmasYLema = `
     <div class="cbv-print-pie-lema" style="margin-top:28px; width:100%;">
       <div class="cbv-print-firmas">
@@ -316,70 +487,29 @@ function imprimirInforme(inf) {
       <div class="cbv-lema-texto">VALOR, ABNEGACIÓN Y DISCIPLINA</div>
     </div>
   `;
-
   printSheet.innerHTML = `
     <div class="cbv-print-hoja">
-      <table class="cbv-print-tabla">
-        <tbody>
-          <tr>
-            <td>
-              <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #000;padding-bottom:8px;margin-bottom:10px;">
-                <div>${logo1}</div>
-                <div style="text-align:center;">
-                  <strong style="font-weight:700;">${entidad.nombre}</strong><br/>
-                  <span>NIT: ${entidad.nit} • ${entidad.municipio}</span>
-                  <h2 style="margin:4px 0 0;font-size:14px;font-weight:700;">INFORME DE EMERGENCIA — No. ${inf.numeroInforme || ""}</h2>
-                </div>
-                <div>${logo2}</div>
-              </div>
-              <p><strong>CLASE DE EVENTO:</strong> ${inf.claseEvento || "-"}</p>
-              <p><strong>1. LUGAR, FECHA Y HORA DE LA EMERGENCIA:</strong> Zona ${inf.zona || "-"} | Fecha: ${inf.fecha || "-"} | Hora de llamada: ${inf.horaLlamada || "-"} | Hora de salida: ${inf.horaSalida || "-"} | Hora de llegada: ${inf.horaLlegada || "-"} | Barrio/Vereda: ${inf.barrioVereda || "-"} | Dirección: ${inf.direccion || "-"}</p>
-              <p><strong>2. PERSONA QUE REPORTA:</strong> ${inf.reporta?.nombre || "-"} | Tipo Doc: ${inf.reporta?.tipoDoc || ""} | Identificación: ${inf.reporta?.identificacion || "-"} | Teléfono/Celular: ${inf.reporta?.telefono || "-"}</p>
-              <p><strong>3. OBSERVACIONES DEL LUGAR DE LA EMERGENCIA:</strong> Hubo alteración: ${inf.alteracion || "NO"} | ¿Por qué?: ${inf.motivoAlteracion || "-"}</p>
-              <p style="white-space:pre-line;"><strong>4. DESCRIPCION SOBRE LA EMERGENCIA:</strong><br/>${inf.descripcion || "-"}</p>
-              <p><strong>5. HERIDOS:</strong> ${inf.huboHeridos || "NO"} (${inf.cantHeridos || 0}) — ${heridos.map(h => `${h.nombre} [${h.tipoDoc || "Por establecer"}: ${h.identificacion}]`).join(", ") || "-"}</p>
-              <p><strong>6. MUERTOS:</strong> ${inf.huboMuertos || "NO"} (${inf.cantMuertos || 0}) — ${muertos.map(m => `${m.nombre} [${m.tipoDoc || "Por establecer"}: ${m.identificacion}]`).join(", ") || "-"}</p>
-              <p><strong>7. DESAPARECIDOS:</strong> ${inf.huboDesaparecidos || "NO"} (${inf.cantDesaparecidos || 0}) — ${desaparecidos.map(d => `${d.nombre} [${d.tipoDoc || "Por establecer"}: ${d.identificacion}]`).join(", ") || "-"}</p>
-              <p><strong>8. VEHICULOS IMPLICADOS:</strong> ${inf.huboVehiculos || "NO"} (${inf.cantVehiculos || 0}) — ${vehiculos.map(v => `${v.marca} / ${v.clase} / ${v.color} / ${v.tipo} / ${v.placa}`).join("; ") || "-"}</p>
-              <p><strong>9. MAQUINA QUE INTERVINO:</strong> ${maquinas.map(m => `${m.num} - ${m.tipo}`).join("; ") || "-"}</p>
-              <p><strong>10. PERSONAL QUE INTERVINO:</strong> ${personal.map(p => `${p.rango} - ${p.nombre} (${p.contacto})`).join("; ") || "-"}</p>
-              ${requiereAnexo ? `
-                <div class="page-break"></div>
-                <h3 style="font-size:13px;font-weight:700;margin-top:0;">ANEXO INFORME DE EMERGENCIA No. ${inf.numeroInforme || ""}</h3>
-                <p><strong>Heridos:</strong> ${heridos.map(h => `${h.nombre} (${h.tipoDoc || "Por establecer"}: ${h.identificacion})`).join("; ") || "-"}</p>
-                <p><strong>Muertos:</strong> ${muertos.map(m => `${m.nombre} (${m.tipoDoc || "Por establecer"}: ${m.identificacion})`).join("; ") || "-"}</p>
-                <p><strong>Desaparecidos:</strong> ${desaparecidos.map(d => `${d.nombre} (${d.tipoDoc || "Por establecer"}: ${d.identificacion})`).join("; ") || "-"}</p>
-                <p><strong>Vehículos:</strong> ${vehiculos.map(v => `${v.marca} / ${v.clase} / ${v.color} / ${v.tipo} / ${v.placa}`).join("; ") || "-"}</p>
-                <p><strong>Máquinas:</strong> ${maquinas.map(m => `${m.num}: ${m.tipo}`).join("; ") || "-"}</p>
-                <p><strong>Personal:</strong> ${personal.map(u => `${u.rango} - ${u.nombre} (${u.contacto})`).join("; ") || "-"}</p>
-              ` : ""}
-              ${pieFirmasYLema}
-            </td>
-          </tr>
-        </tbody>
-      </table>
+      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #000;padding-bottom:8px;margin-bottom:10px;">
+        <div>${logo1}</div>
+        <div style="text-align:center;">
+          <strong>${entidad.nombre}</strong><br/>
+          <span>NIT: ${entidad.nit} • ${entidad.municipio}</span>
+          <h2 style="margin:4px 0 0;font-size:14px;">INFORME DE EMERGENCIA — No. ${inf.numeroInforme || ""}</h2>
+        </div>
+        <div>${logo2}</div>
+      </div>
+      <p><strong>CLASE DE EVENTO:</strong> ${inf.claseEvento || "-"}</p>
+      <p><strong>4. DESCRIPCION SOBRE LA EMERGENCIA:</strong><br/>${inf.descripcion || "-"}</p>
+      ${requiereAnexo ? `<div class="page-break"></div><h3>ANEXO INFORME DE EMERGENCIA No. ${inf.numeroInforme || ""}</h3>` : ""}
+      ${pieFirmasYLema}
     </div>
   `;
-  const pieEl = printSheet.querySelector(".cbv-print-pie-lema");
-  const aplicarPieAlFondo = () => {
-    if (!pieEl) return;
-    pieEl.style.marginTop = "28px";
-    const altoPaginaUtil = 980;
-    const alturaTotal = printSheet.getBoundingClientRect().height || printSheet.scrollHeight;
-    const restoUltimaPagina = altoPaginaUtil - (alturaTotal % altoPaginaUtil);
-    const altoPie = pieEl.getBoundingClientRect().height || 95;
-    if (restoUltimaPagina > altoPie + 24 && restoUltimaPagina < altoPaginaUtil - 40) {
-      pieEl.style.marginTop = `${Math.floor(restoUltimaPagina - altoPie - 8)}px`;
-    }
-  };
   const restaurarTitulo = () => {
     document.title = tituloOriginal;
-    if (pieEl) pieEl.style.marginTop = "28px";
     window.removeEventListener("afterprint", restaurarTitulo);
   };
   window.addEventListener("afterprint", restaurarTitulo);
   document.title = nombreSugerido;
-  aplicarPieAlFondo();
   window.print();
   setTimeout(restaurarTitulo, 1500);
 }
