@@ -271,8 +271,85 @@ function renderHistorial() {
     </tr>
   `).join("") || `<tr><td colspan="7">No hay informes registrados.</td></tr>`;
 }
+function confirmarEliminacionCBV(idx) {
+  return new Promise((resolve) => {
+    const anterior = document.getElementById("cbvModalConfirmEliminar");
+    if (anterior) anterior.remove();
+
+    const inf = informes[idx];
+    const detalleDoc = inf?.numeroInforme ? ` (N° ${inf.numeroInforme})` : "";
+
+    const overlay = document.createElement("div");
+    overlay.id = "cbvModalConfirmEliminar";
+    overlay.setAttribute("role", "dialog");
+    overlay.setAttribute("aria-modal", "true");
+    overlay.style.cssText = [
+      "position:fixed",
+      "inset:0",
+      "background:rgba(15,23,42,0.55)",
+      "display:flex",
+      "align-items:center",
+      "justify-content:center",
+      "padding:16px",
+      "z-index:99999"
+    ].join(";");
+
+    const caja = document.createElement("div");
+    caja.style.cssText = [
+      "background:#ffffff",
+      "color:#0f172a",
+      "width:100%",
+      "max-width:420px",
+      "border-radius:12px",
+      "padding:22px 24px",
+      "box-shadow:0 20px 45px rgba(0,0,0,0.28)",
+      "border:1px solid #e2e8f0",
+      "font-family:inherit"
+    ].join(";");
+
+    caja.innerHTML = `
+      <div style="font-size:1.05rem;font-weight:700;margin-bottom:8px;color:#0f172a;">
+        ¿Estas seguro de que deseas eliminar el documento?
+      </div>
+      <div style="font-size:0.9rem;color:#475569;margin-bottom:20px;">
+        Esta acción eliminará el informe${detalleDoc} del historial.
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:10px;">
+        <button type="button" id="cbvBtnConfirmNo" style="padding:8px 18px;border-radius:8px;border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;font-weight:600;cursor:pointer;">
+          No
+        </button>
+        <button type="button" id="cbvBtnConfirmSi" style="padding:8px 18px;border-radius:8px;border:none;background:#dc2626;color:#ffffff;font-weight:600;cursor:pointer;">
+          Si
+        </button>
+      </div>
+    `;
+
+    const cerrar = (resultado) => {
+      document.removeEventListener("keydown", onKeyDown);
+      overlay.remove();
+      resolve(resultado);
+    };
+
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") cerrar(false);
+    };
+
+    overlay.addEventListener("click", (e) => {
+      if (e.target === overlay) cerrar(false);
+    });
+    document.addEventListener("keydown", onKeyDown);
+
+    caja.querySelector("#cbvBtnConfirmNo")?.addEventListener("click", () => cerrar(false));
+    caja.querySelector("#cbvBtnConfirmSi")?.addEventListener("click", () => cerrar(true));
+
+    overlay.appendChild(caja);
+    document.body.appendChild(overlay);
+    caja.querySelector("#cbvBtnConfirmNo")?.focus();
+  });
+}
 async function eliminarInforme(idx) {
-  if (!confirm("¿Eliminar este informe?")) return;
+  const confirmado = await confirmarEliminacionCBV(idx);
+  if (!confirmado) return;
   const eliminado = informes[idx];
   informes.splice(idx, 1);
   guardarStorage();
