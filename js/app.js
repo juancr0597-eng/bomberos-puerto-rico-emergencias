@@ -319,37 +319,49 @@ function imprimirInforme(inf) {
 
   printSheet.innerHTML = `
     <div class="cbv-print-hoja">
-      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #000;padding-bottom:8px;margin-bottom:10px;">
-        <div>${logo1}</div>
-        <div style="text-align:center;">
-          <strong style="font-weight:700;">${entidad.nombre}</strong><br/>
-          <span>NIT: ${entidad.nit} • ${entidad.municipio}</span>
-          <h2 style="margin:4px 0 0;font-size:14px;font-weight:700;">INFORME DE EMERGENCIA — No. ${inf.numeroInforme || ""}</h2>
-        </div>
-        <div>${logo2}</div>
-      </div>
-      <p><strong>CLASE DE EVENTO:</strong> ${inf.claseEvento || "-"}</p>
-      <p><strong>1. LUGAR, FECHA Y HORA DE LA EMERGENCIA:</strong> Zona ${inf.zona || "-"} | Fecha: ${inf.fecha || "-"} | Hora de llamada: ${inf.horaLlamada || "-"} | Hora de salida: ${inf.horaSalida || "-"} | Hora de llegada: ${inf.horaLlegada || "-"} | Barrio/Vereda: ${inf.barrioVereda || "-"} | Dirección: ${inf.direccion || "-"}</p>
-      <p><strong>2. PERSONA QUE REPORTA:</strong> ${inf.reporta?.nombre || "-"} | Tipo Doc: ${inf.reporta?.tipoDoc || ""} | Identificación: ${inf.reporta?.identificacion || "-"} | Teléfono/Celular: ${inf.reporta?.telefono || "-"}</p>
-      <p><strong>3. OBSERVACIONES DEL LUGAR DE LA EMERGENCIA:</strong> Hubo alteración: ${inf.alteracion || "NO"} | ¿Por qué?: ${inf.motivoAlteracion || "-"}</p>
-      <p style="white-space:pre-line;"><strong>4. DESCRIPCION SOBRE LA EMERGENCIA:</strong><br/>${inf.descripcion || "-"}</p>
-      <p><strong>5. HERIDOS:</strong> ${inf.huboHeridos || "NO"} (${inf.cantHeridos || 0}) — ${heridos.map(h => `${h.nombre} [${h.tipoDoc || "Por establecer"}: ${h.identificacion}]`).join(", ") || "-"}</p>
-      <p><strong>6. MUERTOS:</strong> ${inf.huboMuertos || "NO"} (${inf.cantMuertos || 0}) — ${muertos.map(m => `${m.nombre} [${m.tipoDoc || "Por establecer"}: ${m.identificacion}]`).join(", ") || "-"}</p>
-      <p><strong>7. DESAPARECIDOS:</strong> ${inf.huboDesaparecidos || "NO"} (${inf.cantDesaparecidos || 0}) — ${desaparecidos.map(d => `${d.nombre} [${d.tipoDoc || "Por establecer"}: ${d.identificacion}]`).join(", ") || "-"}</p>
-      <p><strong>8. VEHICULOS IMPLICADOS:</strong> ${inf.huboVehiculos || "NO"} (${inf.cantVehiculos || 0}) — ${vehiculos.map(v => `${v.marca} / ${v.clase} / ${v.color} / ${v.tipo} / ${v.placa}`).join("; ") || "-"}</p>
-      <p><strong>9. MAQUINA QUE INTERVINO:</strong> ${maquinas.map(m => `${m.num} - ${m.tipo}`).join("; ") || "-"}</p>
-      <p><strong>10. PERSONAL QUE INTERVINO:</strong> ${personal.map(p => `${p.rango} - ${p.nombre} (${p.contacto})`).join("; ") || "-"}</p>
-      ${requiereAnexo ? `
-        <div class="page-break"></div>
-        <h3 style="font-size:13px;font-weight:700;margin-top:0;">ANEXO INFORME DE EMERGENCIA No. ${inf.numeroInforme || ""}</h3>
-        <p><strong>Heridos:</strong> ${heridos.map(h => `${h.nombre} (${h.tipoDoc || "Por establecer"}: ${h.identificacion})`).join("; ") || "-"}</p>
-        <p><strong>Muertos:</strong> ${muertos.map(m => `${m.nombre} (${m.tipoDoc || "Por establecer"}: ${m.identificacion})`).join("; ") || "-"}</p>
-        <p><strong>Desaparecidos:</strong> ${desaparecidos.map(d => `${d.nombre} (${d.tipoDoc || "Por establecer"}: ${d.identificacion})`).join("; ") || "-"}</p>
-        <p><strong>Vehículos:</strong> ${vehiculos.map(v => `${v.marca} / ${v.clase} / ${v.color} / ${v.tipo} / ${v.placa}`).join("; ") || "-"}</p>
-        <p><strong>Máquinas:</strong> ${maquinas.map(m => `${m.num}: ${m.tipo}`).join("; ") || "-"}</p>
-        <p><strong>Personal:</strong> ${personal.map(u => `${u.rango} - ${u.nombre} (${u.contacto})`).join("; ") || "-"}</p>
-      ` : ""}
-      ${pieFirmasYLema}
+      <table class="cbv-print-tabla">
+        <tbody>
+          <tr>
+            <td>
+              <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #000;padding-bottom:8px;margin-bottom:10px;">
+                <div>${logo1}</div>
+                <div style="text-align:center;">
+                  <strong style="font-weight:700;">${entidad.nombre}</strong><br/>
+                  <span>NIT: ${entidad.nit} • ${entidad.municipio}</span>
+                  <h2 style="margin:4px 0 0;font-size:14px;font-weight:700;">INFORME DE EMERGENCIA — No. ${inf.numeroInforme || ""}</h2>
+                </div>
+                <div>${logo2}</div>
+              </div>
+              <p><strong>CLASE DE EVENTO:</strong> ${inf.claseEvento || "-"}</p>
+              <p><strong>1. LUGAR, FECHA Y HORA DE LA EMERGENCIA:</strong> Zona ${inf.zona || "-"} | Fecha: ${inf.fecha || "-"} | Hora de llamada: ${inf.horaLlamada || "-"} | Hora de salida: ${inf.horaSalida || "-"} | Hora de llegada: ${inf.horaLlegada || "-"} | Barrio/Vereda: ${inf.barrioVereda || "-"} | Dirección: ${inf.direccion || "-"}</p>
+              <p><strong>2. PERSONA QUE REPORTA:</strong> ${inf.reporta?.nombre || "-"} | Tipo Doc: ${inf.reporta?.tipoDoc || ""} | Identificación: ${inf.reporta?.identificacion || "-"} | Teléfono/Celular: ${inf.reporta?.telefono || "-"}</p>
+              <p><strong>3. OBSERVACIONES DEL LUGAR DE LA EMERGENCIA:</strong> Hubo alteración: ${inf.alteracion || "NO"} | ¿Por qué?: ${inf.motivoAlteracion || "-"}</p>
+              <p style="white-space:pre-line;"><strong>4. DESCRIPCION SOBRE LA EMERGENCIA:</strong><br/>${inf.descripcion || "-"}</p>
+              <p><strong>5. HERIDOS:</strong> ${inf.huboHeridos || "NO"} (${inf.cantHeridos || 0}) — ${heridos.map(h => `${h.nombre} [${h.tipoDoc || "Por establecer"}: ${h.identificacion}]`).join(", ") || "-"}</p>
+              <p><strong>6. MUERTOS:</strong> ${inf.huboMuertos || "NO"} (${inf.cantMuertos || 0}) — ${muertos.map(m => `${m.nombre} [${m.tipoDoc || "Por establecer"}: ${m.identificacion}]`).join(", ") || "-"}</p>
+              <p><strong>7. DESAPARECIDOS:</strong> ${inf.huboDesaparecidos || "NO"} (${inf.cantDesaparecidos || 0}) — ${desaparecidos.map(d => `${d.nombre} [${d.tipoDoc || "Por establecer"}: ${d.identificacion}]`).join(", ") || "-"}</p>
+              <p><strong>8. VEHICULOS IMPLICADOS:</strong> ${inf.huboVehiculos || "NO"} (${inf.cantVehiculos || 0}) — ${vehiculos.map(v => `${v.marca} / ${v.clase} / ${v.color} / ${v.tipo} / ${v.placa}`).join("; ") || "-"}</p>
+              <p><strong>9. MAQUINA QUE INTERVINO:</strong> ${maquinas.map(m => `${m.num} - ${m.tipo}`).join("; ") || "-"}</p>
+              <p><strong>10. PERSONAL QUE INTERVINO:</strong> ${personal.map(p => `${p.rango} - ${p.nombre} (${p.contacto})`).join("; ") || "-"}</p>
+              ${requiereAnexo ? `
+                <div class="page-break"></div>
+                <h3 style="font-size:13px;font-weight:700;margin-top:0;">ANEXO INFORME DE EMERGENCIA No. ${inf.numeroInforme || ""}</h3>
+                <p><strong>Heridos:</strong> ${heridos.map(h => `${h.nombre} (${h.tipoDoc || "Por establecer"}: ${h.identificacion})`).join("; ") || "-"}</p>
+                <p><strong>Muertos:</strong> ${muertos.map(m => `${m.nombre} (${m.tipoDoc || "Por establecer"}: ${m.identificacion})`).join("; ") || "-"}</p>
+                <p><strong>Desaparecidos:</strong> ${desaparecidos.map(d => `${d.nombre} (${d.tipoDoc || "Por establecer"}: ${d.identificacion})`).join("; ") || "-"}</p>
+                <p><strong>Vehículos:</strong> ${vehiculos.map(v => `${v.marca} / ${v.clase} / ${v.color} / ${v.tipo} / ${v.placa}`).join("; ") || "-"}</p>
+                <p><strong>Máquinas:</strong> ${maquinas.map(m => `${m.num}: ${m.tipo}`).join("; ") || "-"}</p>
+                <p><strong>Personal:</strong> ${personal.map(u => `${u.rango} - ${u.nombre} (${u.contacto})`).join("; ") || "-"}</p>
+              ` : ""}
+            </td>
+          </tr>
+        </tbody>
+        <tfoot>
+          <tr>
+            <td>${pieFirmasYLema}</td>
+          </tr>
+        </tfoot>
+      </table>
     </div>
   `;
   const restaurarTitulo = () => {
