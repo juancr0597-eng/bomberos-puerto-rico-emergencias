@@ -480,7 +480,7 @@ function imprimirInforme(inf) {
         asegurarEspacio(lineH * 2, esAnexo);
         doc.setFont("helvetica", "bold");
         doc.setTextColor(0, 0, 0);
-        doc.text(etiqueta, pageW / 2, y, { align: "center" });
+        doc.text(etiqueta, marginX, y, { align: "left" });
         y += lineH;
 
         const bloques = String(contenido)
@@ -491,16 +491,23 @@ function imprimirInforme(inf) {
         if (!bloques.length) {
           asegurarEspacio(lineH, esAnexo);
           doc.setFont("helvetica", "normal");
-          doc.text("-", pageW / 2, y, { align: "center" });
+          doc.text("-", marginX, y, { align: "left" });
           y += lineH;
         } else {
           bloques.forEach((bloque, bIdx) => {
             const lineas = doc.splitTextToSize(bloque, anchoUtil);
-            lineas.forEach((ln) => {
+            lineas.forEach((ln, idx) => {
               asegurarEspacio(lineH, esAnexo);
               doc.setFont("helvetica", "normal");
               doc.setTextColor(0, 0, 0);
-              doc.text(ln, pageW / 2, y, { align: "center" });
+              const esUltimaLinea = idx === lineas.length - 1;
+              const anchoLinea = doc.getTextWidth(ln);
+
+              if (!esUltimaLinea && anchoLinea >= anchoUtil * 0.72) {
+                doc.text(ln, marginX, y, { align: "justify", maxWidth: anchoUtil });
+              } else {
+                doc.text(ln, marginX, y, { align: "left" });
+              }
               y += lineH;
             });
             if (bIdx < bloques.length - 1) y += 1.8;
@@ -508,6 +515,7 @@ function imprimirInforme(inf) {
         }
         y += spaceAfter;
         return;
+      }
       }
 
       // Todo lo demás pegado a la izquierda (sin tabulación de 48 mm)
