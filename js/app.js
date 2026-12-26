@@ -510,7 +510,7 @@ function imprimirInforme(inf) {
         return;
       }
 
-      // Todo lo demás queda pegado a la izquierda
+      // Todo lo demás pegado a la izquierda (sin tabulación de 48 mm)
       const textoCompleto = `${etiqueta} ${contenido}`;
       const lineas = doc.splitTextToSize(textoCompleto, anchoUtil);
       lineas.forEach((ln, i) => {
