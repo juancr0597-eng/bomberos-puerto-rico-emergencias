@@ -469,94 +469,75 @@ function imprimirInforme(inf) {
     };
 
     const addWrapped = (label, texto, spaceAfter = 3.2, esAnexo = false, justificar = false) => {
-      const etiqueta = `${String(label || "").trim()}: `;
+      const etiqueta = `${String(label || "").trim()}:`;
       const contenido = normalizarTextoPdf(texto);
-      const anchoSeguro = maxW - 1.5;
+      const anchoUtil = maxW;
+      const lineH = 4.6;
       doc.setFontSize(9.2);
 
-      const dibujarLinea = (ln, x, yPos, anchoDisp, esUltimaDelParrafo = false) => {
-        doc.setFont("helvetica", "normal");
-        const anchoTexto = doc.getTextWidth(ln);
-        const puedeJustificar =
-          justificar &&
-          !esUltimaDelParrafo &&
-          /\s/.test(ln) &&
-          anchoTexto >= anchoDisp * 0.72;
+      const dibujarParrafosJustificados = (txt) => {
+        const bloques = String(txt)
+          .split(/\n{2,}/)
+          .map(b => b.replace(/\n+/g, " ").replace(/\s{2,}/g, " ").trim())
+          .filter(Boolean);
 
-        if (puedeJustificar) {
-          doc.text(ln, x, yPos, { align: "justify", maxWidth: anchoDisp });
-        } else {
-          doc.text(ln, x, yPos);
+        if (!bloques.length) {
+          asegurarEspacio(lineH, esAnexo);
+          doc.setFont("helvetica", "normal");
+          doc.text("-", marginX, y);
+          y += lineH;
+          return;
         }
+
+        bloques.forEach((bloque, bIdx) => {
+          const lineas = doc.splitTextToSize(bloque, anchoUtil);
+          lineas.forEach((ln, idx) => {
+            asegurarEspacio(lineH, esAnexo);
+            doc.setFont("helvetica", "normal");
+            doc.setTextColor(0, 0, 0);
+            const esUltimaLinea = idx === lineas.length - 1;
+            const anchoLinea = doc.getTextWidth(ln);
+
+            if (justificar && !esUltimaLinea && anchoLinea >= anchoUtil * 0.72) {
+              doc.text(ln, marginX, y, { align: "justify", maxWidth: anchoUtil });
+            } else {
+              doc.text(ln, marginX, y);
+            }
+            y += lineH;
+          });
+          if (bIdx < bloques.length - 1) y += 1.8;
+        });
       };
 
-      const parrafos = contenido.split("\n");
-      const primeraLineaTexto = parrafos[0] || "-";
-
-      doc.setFont("helvetica", "bold");
-      const anchoEtiqueta = doc.getTextWidth(etiqueta);
-
-      if (anchoEtiqueta > anchoSeguro * 0.62) {
-        asegurarEspacio(9.2, esAnexo);
-        doc.setTextColor(0, 0, 0);
+      if (justificar) {
+        asegurarEspacio(lineH * 2, esAnexo);
         doc.setFont("helvetica", "bold");
-        doc.text(etiqueta.trim(), marginX, y);
-        y += 4.6;
-        parrafos.forEach((p) => {
-          const lineas = p.trim() ? doc.splitTextToSize(p.trim(), anchoSeguro) : [""];
-          lineas.forEach((ln, idx) => {
-            if (ln === "") {
-              y += 2.2;
-              return;
-            }
-            asegurarEspacio(4.6, esAnexo);
-            const esUltima = idx === lineas.length - 1;
-            dibujarLinea(ln, marginX, y, anchoSeguro, esUltima);
-            y += 4.6;
-          });
-        });
+        doc.setTextColor(0, 0, 0);
+        doc.text(etiqueta, marginX, y);
+        y += lineH;
+        dibujarParrafosJustificados(contenido);
         y += spaceAfter;
         return;
       }
 
-      const anchoRestoPrimera = Math.max(30, anchoSeguro - anchoEtiqueta);
-      const partesPrimera = doc.splitTextToSize(primeraLineaTexto, anchoRestoPrimera);
+      const etiquetaInline = `${etiqueta} `;
+      doc.setFont("helvetica", "bold");
+      const anchoEtiqueta = doc.getTextWidth(etiquetaInline);
+      const partes = doc.splitTextToSize(contenido, Math.max(30, anchoUtil - anchoEtiqueta));
 
-      asegurarEspacio(4.6, esAnexo);
+      asegurarEspacio(lineH, esAnexo);
       doc.setTextColor(0, 0, 0);
       doc.setFont("helvetica", "bold");
-      doc.text(etiqueta, marginX, y);
-      const hayContinuacionEnPrimerParrafo = partesPrimera.length > 1;
-      dibujarLinea(
-        partesPrimera[0] || "",
-        marginX + anchoEtiqueta,
-        y,
-        anchoRestoPrimera,
-        !hayContinuacionEnPrimerParrafo
-      );
-      y += 4.6;
+      doc.text(etiquetaInline, marginX, y);
+      doc.setFont("helvetica", "normal");
+      doc.text(partes[0] || "-", marginX + anchoEtiqueta, y);
+      y += lineH;
 
-      const lineasExtra = [];
-      partesPrimera.slice(1).forEach((ln, idx, arr) => {
-        lineasExtra.push({ ln, esUltima: idx === arr.length - 1 });
+      partes.slice(1).forEach((ln) => {
+        asegurarEspacio(lineH, esAnexo);
+        doc.text(ln, marginX, y);
+        y += lineH;
       });
-      parrafos.slice(1).forEach((p) => {
-        const sub = p.trim() ? doc.splitTextToSize(p.trim(), anchoSeguro) : [""];
-        sub.forEach((ln, idx) => {
-          lineasExtra.push({ ln, esUltima: ln === "" ? true : idx === sub.length - 1 });
-        });
-      });
-
-      lineasExtra.forEach(({ ln, esUltima }) => {
-        if (ln === "") {
-          y += 2.2;
-          return;
-        }
-        asegurarEspacio(4.6, esAnexo);
-        dibujarLinea(ln, marginX, y, anchoSeguro, esUltima);
-        y += 4.6;
-      });
-
       y += spaceAfter;
     };
 
