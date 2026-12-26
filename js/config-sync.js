@@ -47,14 +47,14 @@ async function cargarConfiguracionInstitucional() {
       if ("value" in el) el.value = valor;
     });
   };
-  ponerValor('#nombreEntidad, [name="nombreEntidad"], [data-cfg="nombre"]', cfg.nombre);
-  ponerValor('#municipioDepartamento, [name="municipioDepartamento"], [data-cfg="municipio"]', cfg.municipio_departamento);
-  ponerValor('#nit, [name="nit"], [data-cfg="nit"]', cfg.nit);
-  ponerValor('#sedeDireccion, [name="sedeDireccion"], [data-cfg="sede"]', cfg.sede_direccion);
-  ponerValor('#telefono, [name="telefono"], [data-cfg="telefono"]', cfg.telefono);
-  ponerValor('#correo, [name="correo"], [data-cfg="correo"]', cfg.correo);
-  ponerValor('#comandanteDefecto, [name="comandanteDefecto"], [data-cfg="comandante"]', cfg.comandante);
-  ponerValor('#jefeOperacionDefecto, [name="jefeOperacionDefecto"], [data-cfg="jefe"]', cfg.jefe_operacion);
+  ponerValor('#cfgNombre, #nombreEntidad, [name="nombreEntidad"], [data-cfg="nombre"]', cfg.nombre);
+  ponerValor('#cfgMunicipio, #municipioDepartamento, [name="municipioDepartamento"], [data-cfg="municipio"]', cfg.municipio_departamento);
+  ponerValor('#cfgNit, #nit, [name="nit"], [data-cfg="nit"]', cfg.nit);
+  ponerValor('#cfgSede, #sedeDireccion, [name="sedeDireccion"], [data-cfg="sede"]', cfg.sede_direccion);
+  ponerValor('#cfgTelefono, #telefono, [name="telefono"], [data-cfg="telefono"]', cfg.telefono);
+  ponerValor('#cfgCorreo, #correo, [name="correo"], [data-cfg="correo"]', cfg.correo);
+  ponerValor('#cfgComandante, #comandanteDefecto, [name="comandanteDefecto"], [data-cfg="comandante"]', cfg.comandante);
+  ponerValor('#cfgJefeOp, #jefeOperacionDefecto, [name="jefeOperacionDefecto"], [data-cfg="jefe"]', cfg.jefe_operacion);
   document.querySelectorAll('#logoInstitucionalPreview, [data-logo="institucional"]').forEach((img) => {
     img.src = cfg.logo_institucional;
   });
