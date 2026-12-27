@@ -254,7 +254,15 @@ function renderHistorial() {
   const q = (document.getElementById("buscarHistorial")?.value || "").toLowerCase();
   const rows = informes
     .map((inf, idx) => ({ inf, idx }))
-    .filter(({ inf }) => JSON.stringify(inf).toLowerCase().includes(q));
+    .filter(({ inf }) => JSON.stringify(inf).toLowerCase().includes(q))
+    .sort((a, b) => {
+      const numA = String(a.inf?.numeroInforme || "");
+      const numB = String(b.inf?.numeroInforme || "");
+      if (numA && numB && numA !== numB) {
+        return numA.localeCompare(numB, "es", { numeric: true });
+      }
+      return String(a.inf?.fecha || "").localeCompare(String(b.inf?.fecha || ""));
+    });
   tb.innerHTML = rows.map(({ inf, idx }) => `
     <tr>
       <td>${inf.numeroInforme || "-"}</td>
