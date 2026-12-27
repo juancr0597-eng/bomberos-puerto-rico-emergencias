@@ -370,9 +370,7 @@ function imprimirInforme(inf) {
   const vehiculos = inf.vehiculos || [];
   const maquinas = inf.maquinas || [];
   const personal = inf.personal || [];
-  const requiereAnexo =
-    heridos.length > 1 || muertos.length > 1 || desaparecidos.length > 1 ||
-    vehiculos.length > 1 || maquinas.length > 1 || personal.length > 4;
+  const requiereAnexo = false;
 
   const numLimpio = String(inf.numeroInforme || "SIN_NUMERO").replace(/[^\w-]/g, "_");
   const fechaLimpia = String(inf.fecha || "").replace(/[^\w-]/g, "_");
@@ -385,7 +383,7 @@ function imprimirInforme(inf) {
     const pageH = doc.internal.pageSize.getHeight();
     const marginX = 14;
     const maxW = pageW - marginX * 2;
-    const bottomReserve = requiereAnexo ? 28 : 30;
+    const bottomReserve = 30;
     let y = 16;
 
     const extraerSrcLogo = (custom, selectorImg, fallbackUrl) => {
@@ -593,39 +591,6 @@ function imprimirInforme(inf) {
     );
     addWrapped("9. MAQUINA QUE INTERVINO", maquinas.map(m => `${m.num} - ${m.tipo}`).join("; ") || "-");
     addWrapped("10. PERSONAL QUE INTERVINO", personal.map(p => `${p.rango} - ${p.nombre} (${p.contacto})`).join("; ") || "-");
-
-    if (requiereAnexo) {
-      const filasAnexo = [];
-      if (heridos.length > 1) {
-        filasAnexo.push(["Heridos", heridos.map(h => `${h.nombre} (${h.tipoDoc || "Por establecer"}: ${h.identificacion})`).join("; ")]);
-      }
-      if (muertos.length > 1) {
-        filasAnexo.push(["Muertos", muertos.map(m => `${m.nombre} (${m.tipoDoc || "Por establecer"}: ${m.identificacion})`).join("; ")]);
-      }
-      if (desaparecidos.length > 1) {
-        filasAnexo.push(["Desaparecidos", desaparecidos.map(d => `${d.nombre} (${d?.tipoDoc || "Por establecer"}: ${d.identificacion || ""})`).join("; ")]);
-      }
-      if (vehiculos.length > 1) {
-        filasAnexo.push(["Vehículos", vehiculos.map(v => `${v.marca} / ${v.clase} / ${v.color} / ${v.tipo} / ${v.placa}`).join("; ")]);
-      }
-      if (maquinas.length > 1) {
-        filasAnexo.push(["Máquinas", maquinas.map(m => `${m.num}: ${m.tipo}`).join("; ")]);
-      }
-      if (personal.length > 4) {
-        filasAnexo.push(["Personal", personal.map(u => `${u.rango} - ${u.nombre} (${u.contacto})`).join("; ")]);
-      }
-
-      if (filasAnexo.length > 0) {
-        asegurarEspacio(16, true);
-        doc.setFont("helvetica", "bold");
-        doc.setFontSize(9.5);
-        doc.text(`ANEXO INFORME DE EMERGENCIA — No. ${inf.numeroInforme || ""}`, marginX, y);
-        y += 5.5;
-        filasAnexo.forEach(([etiqueta, detalle]) => {
-          addWrapped(etiqueta, detalle, 2.8, true);
-        });
-      }
-    }
 
     const totalPages = doc.getNumberOfPages();
     doc.setPage(totalPages);
