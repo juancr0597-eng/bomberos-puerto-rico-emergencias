@@ -256,12 +256,14 @@ function renderHistorial() {
     .map((inf, idx) => ({ inf, idx }))
     .filter(({ inf }) => JSON.stringify(inf).toLowerCase().includes(q))
     .sort((a, b) => {
-      const numA = String(a.inf?.numeroInforme || "");
-      const numB = String(b.inf?.numeroInforme || "");
+      const numA = String(a.inf?.numeroInforme || "").replace(/\D/g, "");
+      const numB = String(b.inf?.numeroInforme || "").replace(/\D/g, "");
       if (numA && numB && numA !== numB) {
         return numA.localeCompare(numB, "es", { numeric: true });
       }
-      return String(a.inf?.fecha || "").localeCompare(String(b.inf?.fecha || ""));
+      const fechaCmp = String(a.inf?.fecha || "").localeCompare(String(b.inf?.fecha || ""));
+      if (fechaCmp !== 0) return fechaCmp;
+      return a.idx - b.idx;
     });
   tb.innerHTML = rows.map(({ inf, idx }) => `
     <tr>
