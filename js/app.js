@@ -1,6 +1,12 @@
 let informes = JSON.parse(localStorage.getItem(STORAGE_KEYS.INFORMES) || "[]");
 let entidad = { ...ENTIDAD_DEFAULT, ...JSON.parse(localStorage.getItem(STORAGE_KEYS.ENTIDAD) || "{}") };
 let editIndex = null;
+
+const DRIVE_PDF_SYNC = {
+  url: "https://script.google.com/macros/s/AKfycbwWTCiEvFGuP5DIpJUn2PrDJ_GohSWYAsY4Ho29Y8PcMGSCxQCORft1Hd1NZNguCldzlQ/exec",
+  token: "CBV_PR_2026_SECRETO"
+};
+
 function guardarStorage() {
   localStorage.setItem(STORAGE_KEYS.INFORMES, JSON.stringify(informes));
   localStorage.setItem(STORAGE_KEYS.ENTIDAD, JSON.stringify(entidad));
@@ -14,6 +20,44 @@ async function sincronizarEmergenciaRemota(inf) {
     return { ok: true };
   } catch (err) {
     console.warn("[CBV_DB] No se pudo sincronizar:", err);
+    return { ok: false, error: err };
+  }
+}
+function blobToBase64(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      const res = String(reader.result || "");
+      resolve(res.includes(",") ? res.split(",")[1] : res);
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(blob);
+  });
+}
+async function sincronizarPdfDrive(accion, inf, pdfBlob = null, nombreArchivo = "") {
+  if (!DRIVE_PDF_SYNC.url || DRIVE_PDF_SYNC.url.startsWith("PEGA_AQUI")) {
+    return { ok: false, motivo: "sin_url" };
+  }
+  try {
+    const payload = {
+      token: DRIVE_PDF_SYNC.token,
+      accion,
+      numeroInforme: inf?.numeroInforme || "",
+      fecha: inf?.fecha || "",
+      nombreArchivo
+    };
+    if (accion === "guardar" && pdfBlob) {
+      payload.pdfBase64 = await blobToBase64(pdfBlob);
+    }
+    const resp = await fetch(DRIVE_PDF_SYNC.url, {
+      method: "POST",
+      mode: "no-cors",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload)
+    });
+    return { ok: true, opaque: resp.type === "opaque" };
+  } catch (err) {
+    console.warn("[Drive PDF] No se pudo sincronizar:", err);
     return { ok: false, error: err };
   }
 }
@@ -371,9 +415,12 @@ async function eliminarInforme(idx) {
       console.warn("[CBV_DB] Error al borrar en Supabase:", err);
     }
   }
+  if (eliminado?.numeroInforme) {
+    await sincronizarPdfDrive("archivar", eliminado);
+  }
   if (typeof window.refrescarConsecutivoCBV === "function") window.refrescarConsecutivoCBV(false);
 }
-function imprimirInforme(inf) {
+function construirPdfInformeCBV(inf) {
   const heridos = inf.heridos || [];
   const muertos = inf.muertos || [];
   const desaparecidos = inf.desaparecidos || [];
@@ -385,262 +432,268 @@ function imprimirInforme(inf) {
   const numLimpio = String(inf.numeroInforme || "SIN_NUMERO").replace(/[^\w-]/g, "_");
   const fechaLimpia = String(inf.fecha || "").replace(/[^\w-]/g, "_");
   const nombreSugerido = `Informe_Emergencia_${numLimpio}${fechaLimpia ? "_" + fechaLimpia : ""}`;
+  const nombreArchivo = `${nombreSugerido}.pdf`;
 
   const JsPDF = window.jspdf?.jsPDF;
-  if (JsPDF) {
-    const doc = new JsPDF({ unit: "mm", format: "letter", orientation: "portrait" });
-    const pageW = doc.internal.pageSize.getWidth();
-    const pageH = doc.internal.pageSize.getHeight();
-    const marginX = 14;
-    const maxW = pageW - marginX * 2;
-    const bottomReserve = 30;
-    let y = 16;
+  if (!JsPDF) return null;
 
-    const extraerSrcLogo = (custom, selectorImg, fallbackUrl) => {
-      if (typeof custom === "string" && custom.startsWith("data:image")) return custom;
-      const imgEl = document.querySelector(selectorImg);
-      if (imgEl && imgEl.complete && imgEl.naturalWidth > 0) return imgEl.src;
-      return fallbackUrl;
-    };
+  const doc = new JsPDF({ unit: "mm", format: "letter", orientation: "portrait" });
+  const pageW = doc.internal.pageSize.getWidth();
+  const pageH = doc.internal.pageSize.getHeight();
+  const marginX = 14;
+  const maxW = pageW - marginX * 2;
+  const bottomReserve = 30;
+  let y = 16;
 
-    const detectarFormatoImg = (src) => {
-      if (!src) return null;
-      if (src.includes("image/png") || /\.png(\?|$)/i.test(src)) return "PNG";
-      if (src.includes("image/jpeg") || src.includes("image/jpg") || /\.(jpe?g)(\?|$)/i.test(src)) return "JPEG";
-      return "PNG";
-    };
+  const extraerSrcLogo = (custom, selectorImg, fallbackUrl) => {
+    if (typeof custom === "string" && custom.startsWith("data:image")) return custom;
+    const imgEl = document.querySelector(selectorImg);
+    if (imgEl && imgEl.complete && imgEl.naturalWidth > 0) return imgEl.src;
+    return fallbackUrl;
+  };
 
-    const dibujarMarcaDeAguaFondo = () => {
-      const watermarkSrc = extraerSrcLogo(null, "#cbvPrintLogoCentro img", "img/logo.jpeg");
-      const fmtWater = detectarFormatoImg(watermarkSrc);
-      if (!watermarkSrc || !fmtWater) return;
-      try {
-        if (typeof doc.GState === "function" && typeof doc.setGState === "function") {
-          const gs = new doc.GState({ opacity: 0.08 });
-          doc.saveGraphicsState();
-          doc.setGState(gs);
-          doc.addImage(watermarkSrc, fmtWater, (pageW - 82) / 2, (pageH - 82) / 2, 82, 82);
-          doc.restoreGraphicsState();
-        }
-      } catch (_) {}
-    };
+  const detectarFormatoImg = (src) => {
+    if (!src) return null;
+    if (src.includes("image/png") || /\.png(\?|$)/i.test(src)) return "PNG";
+    if (src.includes("image/jpeg") || src.includes("image/jpg") || /\.(jpe?g)(\?|$)/i.test(src)) return "JPEG";
+    return "PNG";
+  };
 
-    const dibujarEncabezadoPagina = (esAnexo = false) => {
-      dibujarMarcaDeAguaFondo();
-
-      const logoInst = extraerSrcLogo(entidad.logoBomberosCustom, "#headerLogos img:first-child", "img/logo_institucional.png");
-      const logoTerr = extraerSrcLogo(entidad.logoTerritorioCustom, "#headerLogos img:nth-child(2)", "img/logo_territorial.png");
-      const fmtInst = detectarFormatoImg(logoInst);
-      const fmtTerr = detectarFormatoImg(logoTerr);
-
-      const topY = 12;
-      if (logoInst && fmtInst) {
-        try { doc.addImage(logoInst, fmtInst, marginX, topY, 16, 16); } catch (_) {}
+  const dibujarMarcaDeAguaFondo = () => {
+    const watermarkSrc = extraerSrcLogo(null, "#cbvPrintLogoCentro img", "img/logo.jpeg");
+    const fmtWater = detectarFormatoImg(watermarkSrc);
+    if (!watermarkSrc || !fmtWater) return;
+    try {
+      if (typeof doc.GState === "function" && typeof doc.setGState === "function") {
+        const gs = new doc.GState({ opacity: 0.08 });
+        doc.saveGraphicsState();
+        doc.setGState(gs);
+        doc.addImage(watermarkSrc, fmtWater, (pageW - 82) / 2, (pageH - 82) / 2, 82, 82);
+        doc.restoreGraphicsState();
       }
-      if (logoTerr && fmtTerr) {
-        try { doc.addImage(logoTerr, fmtTerr, pageW - marginX - 16, topY, 16, 16); } catch (_) {}
-      }
+    } catch (_) {}
+  };
 
-      doc.setTextColor(0, 0, 0);
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(10.5);
-      doc.text(String(entidad.nombre || "CUERPO DE BOMBEROS VOLUNTARIOS"), pageW / 2, topY + 5, { align: "center" });
-      doc.setFont("helvetica", "normal");
-      doc.setFontSize(8.5);
-      doc.text(`NIT: ${entidad.nit || ""} • ${entidad.municipio || ""}`, pageW / 2, topY + 10, { align: "center" });
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(10);
-      const titulo = esAnexo
-        ? `ANEXO INFORME DE EMERGENCIA — No. ${inf.numeroInforme || ""}`
-        : `INFORME DE EMERGENCIA — No. ${inf.numeroInforme || ""}`;
-      doc.text(titulo, pageW / 2, topY + 15.5, { align: "center" });
+  const dibujarEncabezadoPagina = (esAnexo = false) => {
+    dibujarMarcaDeAguaFondo();
 
-      doc.setDrawColor(0, 0, 0);
-      doc.setLineWidth(0.5);
-      doc.line(marginX, topY + 18.5, pageW - marginX, topY + 18.5);
-      y = topY + 24;
-    };
+    const logoInst = extraerSrcLogo(entidad.logoBomberosCustom, "#headerLogos img:first-child", "img/logo_institucional.png");
+    const logoTerr = extraerSrcLogo(entidad.logoTerritorioCustom, "#headerLogos img:nth-child(2)", "img/logo_territorial.png");
+    const fmtInst = detectarFormatoImg(logoInst);
+    const fmtTerr = detectarFormatoImg(logoTerr);
 
-    const normalizarTextoPdf = (txt) =>
-      String(txt ?? "-")
-        .replace(/\r\n?/g, "\n")
-        .replace(/SpO\s*[.,2₂]/gi, "SpO2")
-        .replace(/[ \t]+/g, " ")
-        .replace(/\n{3,}/g, "\n\n")
-        .trim() || "-";
-
-    const asegurarEspacio = (altoNecesario, esAnexo = false) => {
-      if (y + altoNecesario > pageH - bottomReserve) {
-        doc.addPage();
-        dibujarEncabezadoPagina(esAnexo);
-      }
-    };
-
-    const addWrapped = (label, texto, spaceAfter = 3.2, esAnexo = false) => {
-      const etiqueta = `${String(label || "").trim()}:`;
-      const contenido = normalizarTextoPdf(texto);
-      const anchoUtil = maxW;
-      const lineH = 4.6;
-      doc.setFontSize(9.2);
-
-      // Todo pegado a la izquierda (sin tabulación de 48 mm)
-      const textoCompleto = `${etiqueta} ${contenido}`;
-      const lineas = doc.splitTextToSize(textoCompleto, anchoUtil);
-      lineas.forEach((ln, i) => {
-        asegurarEspacio(lineH + 1, esAnexo);
-        doc.setTextColor(0, 0, 0);
-        if (i === 0 && ln.startsWith(etiqueta)) {
-          doc.setFont("helvetica", "bold");
-          doc.text(etiqueta, marginX, y, { align: "left" });
-          const resto = ln.slice(etiqueta.length).trimStart();
-          if (resto) {
-            const offset = doc.getTextWidth(etiqueta + " ");
-            doc.setFont("helvetica", "normal");
-            doc.text(resto, marginX + offset, y, { align: "left" });
-          }
-        } else {
-          doc.setFont("helvetica", "normal");
-          doc.text(ln, marginX, y, { align: "left" });
-        }
-        y += lineH;
-      });
-      y += spaceAfter;
-    };
-
-    dibujarEncabezadoPagina(false);
-
-    addWrapped("CLASE DE EVENTO", inf.claseEvento);
-    addWrapped(
-      "1. LUGAR, FECHA Y HORA DE LA EMERGENCIA",
-      `Zona ${inf.zona || "-"} | Fecha: ${inf.fecha || "-"} | Llamada: ${inf.horaLlamada || "-"} | Salida: ${inf.horaSalida || "-"} | Llegada: ${inf.horaLlegada || "-"} | Barrio/Vereda: ${inf.barrioVereda || "-"} | Dirección: ${inf.direccion || "-"}`
-    );
-    addWrapped(
-      "2. PERSONA QUE REPORTA",
-      `${inf.reporta?.nombre || "-"} | Tipo Doc: ${inf.reporta?.tipoDoc || ""} | Identificación: ${inf.reporta?.identificacion || "-"} | Teléfono: ${inf.reporta?.telefono || "-"}`
-    );
-    addWrapped(
-      "3. OBSERVACIONES DEL LUGAR",
-      `Alteración: ${inf.alteracion || "NO"} | Motivo: ${inf.motivoAlteracion || "-"}`
-    );
-
-    // 4. DESCRIPCION SOBRE LA EMERGENCIA — título y párrafo a la izquierda, justificado
-    {
-      const etiqueta4 = "4. DESCRIPCION SOBRE LA EMERGENCIA:";
-      const contenido4 = normalizarTextoPdf(inf.descripcion);
-      const lineH4 = 4.6;
-
-      asegurarEspacio(lineH4 * 2, false);
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(9.2);
-      doc.setTextColor(0, 0, 0);
-      doc.text(etiqueta4, marginX, y, { align: "left" });
-      y += lineH4;
-
-      const dibujarLineaJustificada = (textoLinea, x, yPos, anchoMax) => {
-        const palabras = textoLinea.trim().split(/\s+/).filter(Boolean);
-        if (palabras.length <= 1) {
-          doc.text(textoLinea.trim(), x, yPos, { align: "left" });
-          return;
-        }
-        const anchoPalabras = palabras.reduce((acc, p) => acc + doc.getTextWidth(p), 0);
-        const espacioExtra = (anchoMax - anchoPalabras) / (palabras.length - 1);
-        let cursorX = x;
-        palabras.forEach((p, idx) => {
-          doc.text(p, cursorX, yPos, { align: "left" });
-          cursorX += doc.getTextWidth(p) + (idx < palabras.length - 1 ? espacioExtra : 0);
-        });
-      };
-
-      const bloques4 = String(contenido4)
-        .split(/\n{2,}/)
-        .map(b => b.replace(/\n+/g, " ").replace(/\s{2,}/g, " ").trim())
-        .filter(Boolean);
-
-      doc.setFont("helvetica", "normal");
-      doc.setFontSize(9.2);
-      if (!bloques4.length) {
-        asegurarEspacio(lineH4, false);
-        doc.text("-", marginX, y, { align: "left" });
-        y += lineH4;
-      } else {
-        bloques4.forEach((bloque, bIdx) => {
-          const lineas4 = doc.splitTextToSize(bloque, maxW);
-          lineas4.forEach((ln, i) => {
-            asegurarEspacio(lineH4, false);
-            doc.setFont("helvetica", "normal");
-            doc.setTextColor(0, 0, 0);
-            const esUltima = i === lineas4.length - 1;
-            if (!esUltima && doc.getTextWidth(ln) >= maxW * 0.72) {
-              dibujarLineaJustificada(ln, marginX, y, maxW);
-            } else {
-              doc.text(ln, marginX, y, { align: "left" });
-            }
-            y += lineH4;
-          });
-          if (bIdx < bloques4.length - 1) y += 1.8;
-        });
-      }
-      y += 4;
+    const topY = 12;
+    if (logoInst && fmtInst) {
+      try { doc.addImage(logoInst, fmtInst, marginX, topY, 16, 16); } catch (_) {}
+    }
+    if (logoTerr && fmtTerr) {
+      try { doc.addImage(logoTerr, fmtTerr, pageW - marginX - 16, topY, 16, 16); } catch (_) {}
     }
 
-    addWrapped(
-      "5. HERIDOS",
-      `${inf.huboHeridos || "NO"} (${inf.cantHeridos || 0}) — ${heridos.map(h => `${h.nombre} [${h.tipoDoc || "Por establecer"}: ${h.identificacion}]`).join(", ") || "-"}`
-    );
-    addWrapped(
-      "6. MUERTOS",
-      `${inf.huboMuertos || "NO"} (${inf.cantMuertos || 0}) — ${muertos.map(m => `${m.nombre} [${m.tipoDoc || "Por establecer"}: ${m.identificacion}]`).join(", ") || "-"}`
-    );
-    addWrapped(
-      "7. DESAPARECIDOS",
-      `${inf.huboDesaparecidos || "NO"} (${inf.cantDesaparecidos || 0}) — ${desaparecidos.map(d => `${d.nombre} [${d.tipoDoc || "Por establecer"}: ${d.identificacion}]`).join(", ") || "-"}`
-    );
-    addWrapped(
-      "8. VEHICULOS IMPLICADOS",
-      `${inf.huboVehiculos || "NO"} (${inf.cantVehiculos || 0}) — ${vehiculos.map(v => `${v.marca} / ${v.clase} / ${v.color} / ${v.tipo} / ${v.placa}`).join("; ") || "-"}`
-    );
-    addWrapped("9. MAQUINA QUE INTERVINO", maquinas.map(m => `${m.num} - ${m.tipo}`).join("; ") || "-");
-    addWrapped("10. PERSONAL QUE INTERVINO", personal.map(p => `${p.rango} - ${p.nombre} (${p.contacto})`).join("; ") || "-");
-
-    const totalPages = doc.getNumberOfPages();
-    doc.setPage(totalPages);
-
-    const footerBlockHeight = 22;
-    if (y + footerBlockHeight > pageH - 10) {
-      doc.addPage();
-      dibujarEncabezadoPagina(requiereAnexo);
-      doc.setPage(doc.getNumberOfPages());
-    }
-
-    const footerY = pageH - 17;
-    const midX = pageW / 2;
-    const leftCenter = (marginX + (midX - 8)) / 2;
-    const rightCenter = ((midX + 8) + (pageW - marginX)) / 2;
+    doc.setTextColor(0, 0, 0);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(10.5);
+    doc.text(String(entidad.nombre || "CUERPO DE BOMBEROS VOLUNTARIOS"), pageW / 2, topY + 5, { align: "center" });
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8.5);
+    doc.text(`NIT: ${entidad.nit || ""} • ${entidad.municipio || ""}`, pageW / 2, topY + 10, { align: "center" });
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(10);
+    const titulo = esAnexo
+      ? `ANEXO INFORME DE EMERGENCIA — No. ${inf.numeroInforme || ""}`
+      : `INFORME DE EMERGENCIA — No. ${inf.numeroInforme || ""}`;
+    doc.text(titulo, pageW / 2, topY + 15.5, { align: "center" });
 
     doc.setDrawColor(0, 0, 0);
-    doc.setTextColor(0, 0, 0);
-    doc.setLineWidth(0.35);
-    doc.line(marginX, footerY - 9, midX - 8, footerY - 9);
-    doc.line(midX + 8, footerY - 9, pageW - marginX, footerY - 9);
+    doc.setLineWidth(0.5);
+    doc.line(marginX, topY + 18.5, pageW - marginX, topY + 18.5);
+    y = topY + 24;
+  };
 
+  const normalizarTextoPdf = (txt) =>
+    String(txt ?? "-")
+      .replace(/\r\n?/g, "\n")
+      .replace(/SpO\s*[.,2₂]/gi, "SpO2")
+      .replace(/[ \t]+/g, " ")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim() || "-";
+
+  const asegurarEspacio = (altoNecesario, esAnexo = false) => {
+    if (y + altoNecesario > pageH - bottomReserve) {
+      doc.addPage();
+      dibujarEncabezadoPagina(esAnexo);
+    }
+  };
+
+  const addWrapped = (label, texto, spaceAfter = 3.2, esAnexo = false) => {
+    const etiqueta = `${String(label || "").trim()}:`;
+    const contenido = normalizarTextoPdf(texto);
+    const anchoUtil = maxW;
+    const lineH = 4.6;
+    doc.setFontSize(9.2);
+
+    const textoCompleto = `${etiqueta} ${contenido}`;
+    const lineas = doc.splitTextToSize(textoCompleto, anchoUtil);
+    lineas.forEach((ln, i) => {
+      asegurarEspacio(lineH + 1, esAnexo);
+      doc.setTextColor(0, 0, 0);
+      if (i === 0 && ln.startsWith(etiqueta)) {
+        doc.setFont("helvetica", "bold");
+        doc.text(etiqueta, marginX, y, { align: "left" });
+        const resto = ln.slice(etiqueta.length).trimStart();
+        if (resto) {
+          const offset = doc.getTextWidth(etiqueta + " ");
+          doc.setFont("helvetica", "normal");
+          doc.text(resto, marginX + offset, y, { align: "left" });
+        }
+      } else {
+        doc.setFont("helvetica", "normal");
+        doc.text(ln, marginX, y, { align: "left" });
+      }
+      y += lineH;
+    });
+    y += spaceAfter;
+  };
+
+  dibujarEncabezadoPagina(false);
+
+  addWrapped("CLASE DE EVENTO", inf.claseEvento);
+  addWrapped(
+    "1. LUGAR, FECHA Y HORA DE LA EMERGENCIA",
+    `Zona ${inf.zona || "-"} | Fecha: ${inf.fecha || "-"} | Llamada: ${inf.horaLlamada || "-"} | Salida: ${inf.horaSalida || "-"} | Llegada: ${inf.horaLlegada || "-"} | Barrio/Vereda: ${inf.barrioVereda || "-"} | Dirección: ${inf.direccion || "-"}`
+  );
+  addWrapped(
+    "2. PERSONA QUE REPORTA",
+    `${inf.reporta?.nombre || "-"} | Tipo Doc: ${inf.reporta?.tipoDoc || ""} | Identificación: ${inf.reporta?.identificacion || "-"} | Teléfono: ${inf.reporta?.telefono || "-"}`
+  );
+  addWrapped(
+    "3. OBSERVACIONES DEL LUGAR",
+    `Alteración: ${inf.alteracion || "NO"} | Motivo: ${inf.motivoAlteracion || "-"}`
+  );
+
+  {
+    const etiqueta4 = "4. DESCRIPCION SOBRE LA EMERGENCIA:";
+    const contenido4 = normalizarTextoPdf(inf.descripcion);
+    const lineH4 = 4.6;
+
+    asegurarEspacio(lineH4 * 2, false);
     doc.setFont("helvetica", "bold");
-    doc.setFontSize(8.8);
-    doc.text("COMANDANTE", leftCenter, footerY - 4.5, { align: "center" });
-    doc.text("JEFE DE OPERACIÓN", rightCenter, footerY - 4.5, { align: "center" });
+    doc.setFontSize(9.2);
+    doc.setTextColor(0, 0, 0);
+    doc.text(etiqueta4, marginX, y, { align: "left" });
+    y += lineH4;
+
+    const dibujarLineaJustificada = (textoLinea, x, yPos, anchoMax) => {
+      const palabras = textoLinea.trim().split(/\s+/).filter(Boolean);
+      if (palabras.length <= 1) {
+        doc.text(textoLinea.trim(), x, yPos, { align: "left" });
+        return;
+      }
+      const anchoPalabras = palabras.reduce((acc, p) => acc + doc.getTextWidth(p), 0);
+      const espacioExtra = (anchoMax - anchoPalabras) / (palabras.length - 1);
+      let cursorX = x;
+      palabras.forEach((p, idx) => {
+        doc.text(p, cursorX, yPos, { align: "left" });
+        cursorX += doc.getTextWidth(p) + (idx < palabras.length - 1 ? espacioExtra : 0);
+      });
+    };
+
+    const bloques4 = String(contenido4)
+      .split(/\n{2,}/)
+      .map(b => b.replace(/\n+/g, " ").replace(/\s{2,}/g, " ").trim())
+      .filter(Boolean);
 
     doc.setFont("helvetica", "normal");
-    doc.setFontSize(8.2);
-    if (inf.comandante) doc.text(String(inf.comandante), leftCenter, footerY - 0.5, { align: "center" });
-    if (inf.jefeOperacion) doc.text(String(inf.jefeOperacion), rightCenter, footerY - 0.5, { align: "center" });
+    doc.setFontSize(9.2);
+    if (!bloques4.length) {
+      asegurarEspacio(lineH4, false);
+      doc.text("-", marginX, y, { align: "left" });
+      y += lineH4;
+    } else {
+      bloques4.forEach((bloque, bIdx) => {
+        const lineas4 = doc.splitTextToSize(bloque, maxW);
+        lineas4.forEach((ln, i) => {
+          asegurarEspacio(lineH4, false);
+          doc.setFont("helvetica", "normal");
+          doc.setTextColor(0, 0, 0);
+          const esUltima = i === lineas4.length - 1;
+          if (!esUltima && doc.getTextWidth(ln) >= maxW * 0.72) {
+            dibujarLineaJustificada(ln, marginX, y, maxW);
+          } else {
+            doc.text(ln, marginX, y, { align: "left" });
+          }
+          y += lineH4;
+        });
+        if (bIdx < bloques4.length - 1) y += 1.8;
+      });
+    }
+    y += 4;
+  }
 
-    doc.setLineWidth(0.6);
-    doc.line(marginX, footerY + 3.5, pageW - marginX, footerY + 3.5);
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(9.5);
-    doc.text("VALOR, ABNEGACIÓN Y DISCIPLINA", pageW / 2, footerY + 8.8, { align: "center" });
+  addWrapped(
+    "5. HERIDOS",
+    `${inf.huboHeridos || "NO"} (${inf.cantHeridos || 0}) — ${heridos.map(h => `${h.nombre} [${h.tipoDoc || "Por establecer"}: ${h.identificacion}]`).join(", ") || "-"}`
+  );
+  addWrapped(
+    "6. MUERTOS",
+    `${inf.huboMuertos || "NO"} (${inf.cantMuertos || 0}) — ${muertos.map(m => `${m.nombre} [${m.tipoDoc || "Por establecer"}: ${m.identificacion}]`).join(", ") || "-"}`
+  );
+  addWrapped(
+    "7. DESAPARECIDOS",
+    `${inf.huboDesaparecidos || "NO"} (${inf.cantDesaparecidos || 0}) — ${desaparecidos.map(d => `${d.nombre} [${d.tipoDoc || "Por establecer"}: ${d.identificacion}]`).join(", ") || "-"}`
+  );
+  addWrapped(
+    "8. VEHICULOS IMPLICADOS",
+    `${inf.huboVehiculos || "NO"} (${inf.cantVehiculos || 0}) — ${vehiculos.map(v => `${v.marca} / ${v.clase} / ${v.color} / ${v.tipo} / ${v.placa}`).join("; ") || "-"}`
+  );
+  addWrapped("9. MAQUINA QUE INTERVINO", maquinas.map(m => `${m.num} - ${m.tipo}`).join("; ") || "-");
+  addWrapped("10. PERSONAL QUE INTERVINO", personal.map(p => `${p.rango} - ${p.nombre} (${p.contacto})`).join("; ") || "-");
 
-    const nombreArchivo = `${nombreSugerido}.pdf`;
-    const blob = doc.output("blob");
+  const totalPages = doc.getNumberOfPages();
+  doc.setPage(totalPages);
+
+  const footerBlockHeight = 22;
+  if (y + footerBlockHeight > pageH - 10) {
+    doc.addPage();
+    dibujarEncabezadoPagina(requiereAnexo);
+    doc.setPage(doc.getNumberOfPages());
+  }
+
+  const footerY = pageH - 17;
+  const midX = pageW / 2;
+  const leftCenter = (marginX + (midX - 8)) / 2;
+  const rightCenter = ((midX + 8) + (pageW - marginX)) / 2;
+
+  doc.setDrawColor(0, 0, 0);
+  doc.setTextColor(0, 0, 0);
+  doc.setLineWidth(0.35);
+  doc.line(marginX, footerY - 9, midX - 8, footerY - 9);
+  doc.line(midX + 8, footerY - 9, pageW - marginX, footerY - 9);
+
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(8.8);
+  doc.text("COMANDANTE", leftCenter, footerY - 4.5, { align: "center" });
+  doc.text("JEFE DE OPERACIÓN", rightCenter, footerY - 4.5, { align: "center" });
+
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(8.2);
+  if (inf.comandante) doc.text(String(inf.comandante), leftCenter, footerY - 0.5, { align: "center" });
+  if (inf.jefeOperacion) doc.text(String(inf.jefeOperacion), rightCenter, footerY - 0.5, { align: "center" });
+
+  doc.setLineWidth(0.6);
+  doc.line(marginX, footerY + 3.5, pageW - marginX, footerY + 3.5);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(9.5);
+  doc.text("VALOR, ABNEGACIÓN Y DISCIPLINA", pageW / 2, footerY + 8.8, { align: "center" });
+
+  return { doc, blob: doc.output("blob"), nombreArchivo, nombreSugerido };
+}
+function imprimirInforme(inf) {
+  const requiereAnexo = false;
+  const pdfData = construirPdfInformeCBV(inf);
+
+  if (pdfData?.doc && pdfData?.blob) {
+    const { doc, blob, nombreArchivo, nombreSugerido } = pdfData;
     const url = URL.createObjectURL(blob);
 
     const visor = window.open("", "_blank");
@@ -674,6 +727,9 @@ function imprimirInforme(inf) {
     return;
   }
 
+  const numLimpio = String(inf.numeroInforme || "SIN_NUMERO").replace(/[^\w-]/g, "_");
+  const fechaLimpia = String(inf.fecha || "").replace(/[^\w-]/g, "_");
+  const nombreSugerido = `Informe_Emergencia_${numLimpio}${fechaLimpia ? "_" + fechaLimpia : ""}`;
   const logos = typeof LOGOS_SVG !== "undefined" ? LOGOS_SVG : {};
   const logo1 = entidad.logoBomberosCustom ? `<img src="${entidad.logoBomberosCustom}" width="55" />` : (logos.bomberos || "");
   const logo2 = entidad.logoTerritorioCustom ? `<img src="${entidad.logoTerritorioCustom}" width="55" />` : (logos.territorio || "");
@@ -783,6 +839,10 @@ document.addEventListener("DOMContentLoaded", () => {
     guardarStorage();
     renderHistorial();
     const sync = await sincronizarEmergenciaRemota(datos);
+    const pdfData = construirPdfInformeCBV(datos);
+    if (pdfData?.blob) {
+      await sincronizarPdfDrive("guardar", datos, pdfData.blob, pdfData.nombreArchivo);
+    }
     alert(sync.ok
       ? "Informe guardado y sincronizado en Supabase."
       : "Informe guardado localmente (sin conexión o permiso pendiente en Supabase).");
