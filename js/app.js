@@ -7,6 +7,35 @@ const DRIVE_PDF_SYNC = {
   token: "CBV_PR_2026_SECRETO"
 };
 
+function mostrarToastCBV(mensaje, tipo = "ok") {
+  const prev = document.getElementById("cbvToast");
+  if (prev) prev.remove();
+
+  const el = document.createElement("div");
+  el.id = "cbvToast";
+  el.textContent = mensaje;
+  el.style.cssText = [
+    "position:fixed",
+    "right:18px",
+    "bottom:18px",
+    "z-index:99999",
+    "padding:12px 16px",
+    "border-radius:10px",
+    "color:#fff",
+    "font-weight:600",
+    "font-size:0.9rem",
+    "max-width:360px",
+    "box-shadow:0 12px 30px rgba(0,0,0,0.25)",
+    `background:${tipo === "warn" ? "#b45309" : "#0f172a"}`
+  ].join(";");
+  document.body.appendChild(el);
+
+  clearTimeout(window._cbvToastTimer);
+  window._cbvToastTimer = setTimeout(() => {
+    if (el.parentNode) el.remove();
+  }, 3500);
+}
+
 function guardarStorage() {
   localStorage.setItem(STORAGE_KEYS.INFORMES, JSON.stringify(informes));
   localStorage.setItem(STORAGE_KEYS.ENTIDAD, JSON.stringify(entidad));
@@ -831,22 +860,34 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("btnAddMaquina")?.addEventListener("click", () => addFilaMaquina());
   document.getElementById("btnAddPersonal")?.addEventListener("click", () => addFilaPersonal());
   document.getElementById("btnLimpiarForm")?.addEventListener("click", limpiarFormulario);
-  document.getElementById("formEmergencia")?.addEventListener("submit", async e => {
+  document.getElementById("formEmergencia")?.addEventListener("submit", e => {
     e.preventDefault();
     const datos = recolectarFormulario();
     if (editIndex !== null) informes[editIndex] = datos;
     else informes.push(datos);
     guardarStorage();
     renderHistorial();
-    const sync = await sincronizarEmergenciaRemota(datos);
-    const pdfData = construirPdfInformeCBV(datos);
-    if (pdfData?.blob) {
-      await sincronizarPdfDrive("guardar", datos, pdfData.blob, pdfData.nombreArchivo);
-    }
-    alert(sync.ok
-      ? "Informe guardado y sincronizado en Supabase."
-      : "Informe guardado localmente (sin conexión o permiso pendiente en Supabase).");
     limpiarFormulario();
+
+    mostrarToastCBV("Informe guardado. Sincronizando respaldo...");
+
+    (async () => {
+      const sync = await sincronizarEmergenciaRemota(datos);
+      const pdfData = construirPdfInformeCBV(datos);
+      let driveOk = false;
+      if (pdfData?.blob) {
+        const resDrive = await sincronizarPdfDrive("guardar", datos, pdfData.blob, pdfData.nombreArchivo);
+        driveOk = Boolean(resDrive?.ok);
+      }
+
+      if (sync.ok && driveOk) {
+        mostrarToastCBV("Guardado y sincronizado en Supabase y Drive.");
+      } else if (sync.ok || driveOk) {
+        mostrarToastCBV("Guardado local; revisa conexión en Supabase o Drive.", "warn");
+      } else {
+        mostrarToastCBV("Guardado local. Pendiente sincronizar.", "warn");
+      }
+    })();
   });
   document.getElementById("btnImprimirActual")?.addEventListener("click", () => imprimirInforme(recolectarFormulario()));
   document.getElementById("buscarHistorial")?.addEventListener("input", renderHistorial);
