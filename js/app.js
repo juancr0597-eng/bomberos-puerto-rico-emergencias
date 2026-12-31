@@ -170,7 +170,7 @@ function addFilaMaquina(m = {}) {
   `;
   document.getElementById("tbMaquinas")?.appendChild(tr);
 }
-const RANGOS_CBV = ["Capitán", "Teniente", "Subteniente", "Sargento", "Cabo", "Bombero"];
+const RANGOS_CBV = ["Capitán", "Teniente", "Subteniente", "Sargento", "Cabo", "Bombero", "Maquinista", ];
 function addFilaPersonal(p = {}) {
   const listaPersonal = typeof PERSONAL_CBV !== "undefined" ? PERSONAL_CBV : [];
   const listaRangos = typeof RANGOS_CBV !== "undefined" ? RANGOS_CBV : [];
