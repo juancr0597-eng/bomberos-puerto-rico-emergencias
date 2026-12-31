@@ -7,7 +7,7 @@ const ENTIDAD_DEFAULT = {
   municipio: "Puerto Rico, Caquetá — Colombia",
   nit: "828000001-1",
   sede: "Calle 4 Cra 3 ESQ, Puerto Rico, Caquetá",
-  telefono: "",
+  telefono: "3186998034",
   correo: "cbvpuertorico@hotmail.com",
   comandante: "",
   jefeOperacion: "",
