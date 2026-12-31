@@ -36,9 +36,220 @@ function mostrarToastCBV(mensaje, tipo = "ok") {
   }, 3500);
 }
 
+/* ===========================
+   PERSONAL DE TAREA (CRUD)
+   =========================== */
+let tareaEdicionHabilitada = false;
+let tareaFilaSeleccionadaIdx = 0;
+
+function guardarPersonalTareaStorage() {
+  if (typeof STORAGE_KEYS !== "undefined" && STORAGE_KEYS.PERSONAL_TAREA && Array.isArray(PERSONAL_CBV)) {
+    localStorage.setItem(STORAGE_KEYS.PERSONAL_TAREA, JSON.stringify(PERSONAL_CBV));
+  }
+}
+
+function refrescarSelectsPersonalIntervino() {
+  const lista = Array.isArray(PERSONAL_CBV) ? PERSONAL_CBV : [];
+  document.querySelectorAll("#tbPersonal tr").forEach(tr => {
+    const selNom = tr.querySelector(".u-nom");
+    const inpTel = tr.querySelector(".u-tel");
+    if (!selNom) return;
+
+    const valorActual = selNom.value;
+    const opciones = [...lista];
+    if (valorActual && !opciones.some(item => item.nombre === valorActual)) {
+      opciones.unshift({ nombre: valorActual, telefono: inpTel?.value || "" });
+    }
+
+    selNom.innerHTML = '<option value="">Seleccione...</option>' +
+      opciones.map(item =>
+        `<option value="${item.nombre}" data-tel="${item.telefono || ""}" ${item.nombre === valorActual ? "selected" : ""}>${item.nombre}</option>`
+      ).join("");
+
+    const optSel = selNom.options[selNom.selectedIndex];
+    const telActualizado = optSel?.getAttribute("data-tel");
+    if (inpTel && valorActual && telActualizado) {
+      inpTel.value = telActualizado;
+    }
+  });
+}
+
+function renderPanelesPersonalTarea() {
+  const tbMod = document.getElementById("tbPersonalTareaModificar");
+  const tbElim = document.getElementById("tbPersonalTareaEliminar");
+  const lista = Array.isArray(PERSONAL_CBV) ? PERSONAL_CBV : [];
+
+  if (tbMod) {
+    if (!lista.length) {
+      tbMod.innerHTML = `<tr><td colspan="4">No hay unidades registradas.</td></tr>`;
+    } else {
+      if (tareaFilaSeleccionadaIdx >= lista.length) tareaFilaSeleccionadaIdx = 0;
+      tbMod.innerHTML = lista.map((p, idx) => `
+        <tr class="${tareaEdicionHabilitada && idx === tareaFilaSeleccionadaIdx ? "cbv-fila-resaltada" : ""}">
+          <td style="text-align:center;">
+            <input type="radio" name="tareaSelModificar" value="${idx}" ${idx === tareaFilaSeleccionadaIdx ? "checked" : ""} />
+          </td>
+          <td>
+            <input type="text" class="tarea-mod-nom" data-idx="${idx}" value="${String(p.nombre || "").replace(/"/g, "&quot;")}" ${tareaEdicionHabilitada ? "" : "readonly"} />
+          </td>
+          <td>
+            <input type="text" class="tarea-mod-tel" data-idx="${idx}" inputmode="numeric" value="${String(p.telefono || "").replace(/"/g, "&quot;")}" ${tareaEdicionHabilitada ? "" : "readonly"} />
+          </td>
+          <td>
+            <button type="button" class="btn btn-info" onclick="seleccionarYEditarUnidadTarea(${idx})">Editar</button>
+          </td>
+        </tr>
+      `).join("");
+
+      tbMod.querySelectorAll('input[name="tareaSelModificar"]').forEach(r => {
+        r.addEventListener("change", () => {
+          tareaFilaSeleccionadaIdx = Number(r.value);
+          renderPanelesPersonalTarea();
+        });
+      });
+    }
+  }
+
+  if (tbElim) {
+    if (!lista.length) {
+      tbElim.innerHTML = `<tr><td colspan="3">No hay unidades registradas.</td></tr>`;
+    } else {
+      tbElim.innerHTML = lista.map((p, idx) => `
+        <tr>
+          <td style="text-align:center;">
+            <input type="radio" name="tareaSelEliminar" value="${idx}" ${idx === 0 ? "checked" : ""} />
+          </td>
+          <td>${p.nombre || "-"}</td>
+          <td>${p.telefono || "-"}</td>
+        </tr>
+      `).join("");
+    }
+  }
+}
+
+function seleccionarYEditarUnidadTarea(idx) {
+  tareaFilaSeleccionadaIdx = idx;
+  tareaEdicionHabilitada = true;
+  renderPanelesPersonalTarea();
+  const inputNom = document.querySelector(`.tarea-mod-nom[data-idx="${idx}"]`);
+  if (inputNom) {
+    inputNom.focus();
+    inputNom.select();
+  }
+}
+
+function cambiarTabPersonalTarea(tab) {
+  document.querySelectorAll(".cbv-cinta-btn").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.tareaTab === tab);
+  });
+  const pAgregar = document.getElementById("panelTareaAgregar");
+  const pModificar = document.getElementById("panelTareaModificar");
+  const pEliminar = document.getElementById("panelTareaEliminar");
+  if (pAgregar) pAgregar.style.display = tab === "agregar" ? "block" : "none";
+  if (pModificar) pModificar.style.display = tab === "modificar" ? "block" : "none";
+  if (pEliminar) pEliminar.style.display = tab === "eliminar" ? "block" : "none";
+
+  if (tab !== "modificar") tareaEdicionHabilitada = false;
+  renderPanelesPersonalTarea();
+}
+
+function inicializarPersonalTareaUI() {
+  document.querySelectorAll(".cbv-cinta-btn").forEach(btn => {
+    btn.addEventListener("click", () => cambiarTabPersonalTarea(btn.dataset.tareaTab));
+  });
+
+  document.getElementById("btnGuardarNuevaUnidad")?.addEventListener("click", () => {
+    const inpNom = document.getElementById("tareaNuevoNombre");
+    const inpTel = document.getElementById("tareaNuevoTelefono");
+    const nombre = String(inpNom?.value || "").trim();
+    const telefono = String(inpTel?.value || "").replace(/\D/g, "").trim();
+
+    if (!nombre) {
+      alert("Ingresa el nombre completo de la unidad.");
+      inpNom?.focus();
+      return;
+    }
+    if (!telefono) {
+      alert("Ingresa el número de teléfono.");
+      inpTel?.focus();
+      return;
+    }
+
+    const duplicado = PERSONAL_CBV.some(p => p.nombre.toLowerCase() === nombre.toLowerCase());
+    if (duplicado) {
+      alert("Esa persona ya existe en PERSONAL DE TAREA.");
+      return;
+    }
+
+    PERSONAL_CBV.push({ nombre, telefono });
+    guardarPersonalTareaStorage();
+    refrescarSelectsPersonalIntervino();
+    renderPanelesPersonalTarea();
+    if (inpNom) inpNom.value = "";
+    if (inpTel) inpTel.value = "";
+    mostrarToastCBV("Unidad agregada a PERSONAL DE TAREA.");
+  });
+
+  document.getElementById("btnActivarModificarTarea")?.addEventListener("click", () => {
+    const sel = document.querySelector('input[name="tareaSelModificar"]:checked');
+    if (sel) tareaFilaSeleccionadaIdx = Number(sel.value);
+    tareaEdicionHabilitada = true;
+    renderPanelesPersonalTarea();
+    const inp = document.querySelector(`.tarea-mod-nom[data-idx="${tareaFilaSeleccionadaIdx}"]`);
+    inp?.focus();
+    mostrarToastCBV("Edición habilitada. Modifica los datos y pulsa Guardar.");
+  });
+
+  document.getElementById("btnGuardarModificarTarea")?.addEventListener("click", () => {
+    const filasNom = [...document.querySelectorAll(".tarea-mod-nom")];
+    const filasTel = [...document.querySelectorAll(".tarea-mod-tel")];
+    if (!filasNom.length) return;
+
+    const nuevaLista = [];
+    for (let i = 0; i < filasNom.length; i++) {
+      const nombre = String(filasNom[i].value || "").trim();
+      const telefono = String(filasTel[i]?.value || "").replace(/\D/g, "").trim();
+      if (!nombre) {
+        alert(`El nombre en la fila ${i + 1} no puede quedar vacío.`);
+        filasNom[i].focus();
+        return;
+      }
+      nuevaLista.push({ nombre, telefono });
+    }
+
+    PERSONAL_CBV.splice(0, PERSONAL_CBV.length, ...nuevaLista);
+    tareaEdicionHabilitada = false;
+    guardarPersonalTareaStorage();
+    refrescarSelectsPersonalIntervino();
+    renderPanelesPersonalTarea();
+    mostrarToastCBV("Cambios guardados en PERSONAL DE TAREA.");
+  });
+
+  document.getElementById("btnEliminarUnidadTarea")?.addEventListener("click", () => {
+    const sel = document.querySelector('input[name="tareaSelEliminar"]:checked');
+    if (!sel) {
+      alert("Selecciona a la persona que deseas eliminar.");
+      return;
+    }
+    const idx = Number(sel.value);
+    const persona = PERSONAL_CBV[idx];
+    if (!persona) return;
+    if (!confirm(`¿Eliminar a "${persona.nombre}" de PERSONAL DE TAREA?`)) return;
+
+    PERSONAL_CBV.splice(idx, 1);
+    guardarPersonalTareaStorage();
+    refrescarSelectsPersonalIntervino();
+    renderPanelesPersonalTarea();
+    mostrarToastCBV("Unidad eliminada de PERSONAL DE TAREA.", "warn");
+  });
+
+  renderPanelesPersonalTarea();
+}
+
 function guardarStorage() {
   localStorage.setItem(STORAGE_KEYS.INFORMES, JSON.stringify(informes));
   localStorage.setItem(STORAGE_KEYS.ENTIDAD, JSON.stringify(entidad));
+  guardarPersonalTareaStorage();
   const elCount = document.getElementById("countHistorial");
   if (elCount) elCount.textContent = informes.length;
 }
@@ -170,7 +381,7 @@ function addFilaMaquina(m = {}) {
   `;
   document.getElementById("tbMaquinas")?.appendChild(tr);
 }
-const RANGOS_CBV = ["Capitán", "Teniente", "Subteniente", "Sargento", "Cabo", "Bombero", "Maquinista", ];
+const RANGOS_CBV = ["Capitán", "Teniente", "Subteniente", "Sargento", "Cabo", "Bombero", "Maquinista"];
 function addFilaPersonal(p = {}) {
   const listaPersonal = typeof PERSONAL_CBV !== "undefined" ? PERSONAL_CBV : [];
   const listaRangos = typeof RANGOS_CBV !== "undefined" ? RANGOS_CBV : [];
@@ -806,6 +1017,7 @@ function activarVista(viewId) {
   document.getElementById(viewId)?.classList.add("active");
   document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.view === viewId));
   if (viewId === "view-historial") renderHistorial();
+  if (viewId === "view-config") renderPanelesPersonalTarea();
 }
 function cargarConfigEnForm() {
   const setVal = (id, val) => {
@@ -825,6 +1037,7 @@ document.addEventListener("DOMContentLoaded", () => {
   poblarSelects();
   renderEncabezadoEntidad();
   cargarConfigEnForm();
+  inicializarPersonalTareaUI();
   limpiarFormulario();
   guardarStorage();
   renderHistorial();
