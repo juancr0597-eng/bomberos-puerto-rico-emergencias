@@ -151,6 +151,25 @@
       color: #111827 !important;
       border: 1px solid #cbd5e1 !important;
     }
+    .cbv-cfg-fila-logos {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      align-items: end;
+      margin-top: 10px;
+    }
+    @media (max-width: 900px) {
+      .cbv-cfg-fila-logos {
+        grid-template-columns: 1fr;
+      }
+    }
+    .cbv-panel-tarea {
+      margin-top: 14px;
+      padding: 14px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      background: rgba(248, 250, 252, 0.95);
+    }
     .cbv-reporte-wrapper {
       margin-top: 10px;
       border-radius: 6px;
@@ -661,26 +680,31 @@
           <div><label>Correo</label><input type="email" id="cfgCorreo" /></div>
           <div><label>Comandante por defecto</label><input type="text" id="cfgComandante" /></div>
           <div><label>Jefe de Operación por defecto</label><input type="text" id="cfgJefeOp" /></div>
-          <div><label>Logo Institucional (PNG/JPG)</label><input type="file" id="cfgLogoBomberos" accept="image/*" /></div>
-          <div><label>Logo Territorial (PNG/JPG)</label><input type="file" id="cfgLogoTerritorio" accept="image/*" /></div>
         </div>
-        <div class="actions-bar">
-          <button type="submit" class="btn btn-success">Guardar Configuración</button>
-          <button type="button" class="btn btn-outline" id="btnRestaurarEntidad">Restaurar Por Defecto</button>
-        </div>
-      </form>
 
-      <div class="card" id="seccionPersonalTarea">
-        <div class="sec-header" style="margin-top:0;">PERSONAL DE TAREA</div>
-
-        <div class="cbv-cinta-opciones" role="tablist" aria-label="Opciones de Personal de Tarea">
-          <button type="button" class="cbv-cinta-btn active" data-tarea-tab="agregar" id="tabTareaAgregar">Agregar</button>
-          <button type="button" class="cbv-cinta-btn" data-tarea-tab="modificar" id="tabTareaModificar">Modificar</button>
-          <button type="button" class="cbv-cinta-btn" data-tarea-tab="eliminar" id="tabTareaEliminar">Eliminar</button>
+        <div class="cbv-cfg-fila-logos">
+          <div>
+            <label for="cfgLogoBomberos">Logo Institucional (PNG/JPG)</label>
+            <input type="file" id="cfgLogoBomberos" accept="image/*" />
+          </div>
+          <div>
+            <label for="cfgLogoTerritorio">Logo Territorial (PNG/JPG)</label>
+            <input type="file" id="cfgLogoTerritorio" accept="image/*" />
+          </div>
+          <div>
+            <label for="tipoPersonalTareaSelect">Personal de Tarea</label>
+            <select id="tipoPersonalTareaSelect">
+              <option value="" selected>Selecciona una opcion</option>
+              <option value="agregar">Agregar</option>
+              <option value="modificar">Modificar</option>
+              <option value="eliminar">Eliminar</option>
+            </select>
+          </div>
         </div>
 
         <!-- Panel AGREGAR -->
-        <div id="panelTareaAgregar" class="cbv-panel-tarea">
+        <div id="panelTareaAgregar" class="cbv-panel-tarea" style="display:none;">
+          <div class="sec-header" style="margin-top:0;">PERSONAL DE TAREA — AGREGAR</div>
           <div class="grid-2">
             <div>
               <label for="tareaNuevoNombre">Nombre completo</label>
@@ -698,6 +722,7 @@
 
         <!-- Panel MODIFICAR -->
         <div id="panelTareaModificar" class="cbv-panel-tarea" style="display:none;">
+          <div class="sec-header" style="margin-top:0;">PERSONAL DE TAREA — MODIFICAR</div>
           <p style="margin:0 0 10px;font-size:0.86rem;color:#475569;">
             Edita nombres y teléfonos de las unidades que aparecen en <strong>10. PERSONAL QUE INTERVINO</strong>. Pulsa <strong>Modificar</strong> (azul) para habilitar/resaltar edición y <strong>Guardar</strong> (verde) para aplicar los cambios.
           </p>
@@ -722,6 +747,7 @@
 
         <!-- Panel ELIMINAR -->
         <div id="panelTareaEliminar" class="cbv-panel-tarea" style="display:none;">
+          <div class="sec-header" style="margin-top:0;">PERSONAL DE TAREA — ELIMINAR</div>
           <p style="margin:0 0 10px;font-size:0.86rem;color:#475569;">
             Selecciona la unidad que deseas retirar de <strong>10. PERSONAL QUE INTERVINO</strong> y pulsa <strong>Eliminar</strong>.
           </p>
@@ -741,7 +767,12 @@
             <button type="button" class="btn btn-danger-solid" id="btnEliminarUnidadTarea">Eliminar</button>
           </div>
         </div>
-      </div>
+
+        <div class="actions-bar">
+          <button type="submit" class="btn btn-success">Guardar Configuración</button>
+          <button type="button" class="btn btn-outline" id="btnRestaurarEntidad">Restaurar Por Defecto</button>
+        </div>
+      </form>
     </section>
   </main>
   <div id="cbvPrintLogoCentro" class="cbv-print-logo-centro" aria-hidden="true">
@@ -753,6 +784,41 @@
   <script src="js/db.js"></script>
   <script src="js/app.js"></script>
   <script src="./js/config-sync.js"></script>
+  <script id="cbv-personal-tarea-select-script">
+  (function () {
+    function initPersonalTareaSelect() {
+      const select = document.getElementById("tipoPersonalTareaSelect");
+      if (!select) return;
+
+      const paneles = {
+        agregar: document.getElementById("panelTareaAgregar"),
+        modificar: document.getElementById("panelTareaModificar"),
+        eliminar: document.getElementById("panelTareaEliminar")
+      };
+
+      function actualizarPaneles() {
+        const seleccion = select.value;
+        Object.entries(paneles).forEach(([clave, panel]) => {
+          if (!panel) return;
+          panel.style.display = clave === seleccion ? "block" : "none";
+        });
+
+        if (seleccion === "modificar" && typeof renderTablaModificarTarea === "function") {
+          renderTablaModificarTarea();
+        }
+        if (seleccion === "eliminar" && typeof renderTablaEliminarTarea === "function") {
+          renderTablaEliminarTarea();
+        }
+      }
+
+      select.addEventListener("change", actualizarPaneles);
+      actualizarPaneles();
+    }
+
+    document.addEventListener("DOMContentLoaded", initPersonalTareaSelect);
+    setTimeout(initPersonalTareaSelect, 150);
+  })();
+  </script>
   <script id="cbv-reporte-logos-script">
   (function () {
     const LOGO_INST = "img/logo_institucional.png";
