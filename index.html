@@ -3,19 +3,423 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sistema de Informes de Emergencia — CBV Puerto Rico, Caquetá</title>
+  <title>Software de Emergencias CBV Puerto Rico Caquetá</title>
   <link id="faviconApp" rel="icon" type="image/png" href="img/logo_territorial.png?v=3" />
+  <link rel="shortcut icon" type="image/png" href="img/logo_territorial.png?v=3" />
+  <link rel="apple-touch-icon" href="img/logo_territorial.png?v=3" />
   <link rel="stylesheet" href="css/styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
   <style>
-    .cbv-print-hoja {
-      page-break-after: always;
-      break-after: page;
+    header,
+    .header,
+    .topbar,
+    .top-header,
+    .encabezado,
+    .navbar {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 12px;
+      min-height: 155px;
+      padding: 18px 24px;
+      position: relative;
+      background-image:
+        linear-gradient(
+          90deg,
+          rgba(76, 8, 16, 0.78) 0%,
+          rgba(128, 14, 24, 0.56) 48%,
+          rgba(15, 36, 92, 0.72) 100%
+        ),
+        url("img/banner.jpeg") !important;
+      background-size: cover !important;
+      background-position: right center !important;
+      background-repeat: no-repeat !important;
     }
-    .cbv-print-hoja:last-child {
-      page-break-after: auto;
-      break-after: auto;
+    .brand-box {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      width: 100%;
+    }
+    .brand-logos {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .brand-logos img,
+    .brand-logos svg {
+      width: 54px;
+      height: 54px;
+      padding: 3px;
+      background: #ffffff;
+      border-radius: 6px;
+      object-fit: contain;
+      display: block;
+    }
+    .brand-title {
+      margin: 0;
+      color: #ffffff;
+      font-size: 1.45rem;
+      line-height: 1.2;
+    }
+    .brand-sub {
+      margin: 4px 0 0;
+      color: rgba(255, 255, 255, 0.92);
+      font-size: 0.9rem;
+    }
+    .nav-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-left: 0;
+      width: 100%;
+    }
+    .nav-tabs .nav-btn.active {
+      background: #eab308;
+      color: #111827;
+      border-color: #eab308;
+      font-weight: 700;
+    }
+    .nav-tabs .nav-btn[data-view="view-mensual"] {
+      min-width: 152px;
+      padding-left: 18px;
+      padding-right: 18px;
+      text-align: center;
+    }
+    html, body {
+      min-height: 100vh;
+      background-color: #f8fafc !important;
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.82), rgba(255, 255, 255, 0.82)),
+        url("img/logo.jpeg") !important;
+      background-size: contain !important;
+      background-position: center center !important;
+      background-repeat: no-repeat !important;
+      background-attachment: fixed !important;
+    }
+    .sec-header,
+    .section-header,
+    .section-title {
+      background-image: none !important;
+      background-color: #8f141c !important;
+      color: #ffffff !important;
+      padding: 8px 12px;
+      margin: 16px 0 10px;
+      border-radius: 4px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+    .inline-radio {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-top: 6px;
+    }
+    .inline-radio label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      margin: 0;
+      cursor: pointer;
+    }
+    .card {
+      background: rgba(255, 255, 255, 0.86) !important;
+      backdrop-filter: blur(1px);
+      border: 1px solid rgba(15, 23, 42, 0.14) !important;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.10);
+      color: #111827 !important;
+    }
+    .card label,
+    .card h1, .card h2, .card h3, .card h4, .card p, .card span {
+      color: #111827 !important;
+    }
+    .sec-header,
+    .section-header,
+    .section-title {
+      color: #ffffff !important;
+    }
+    .card input:not([type="radio"]):not([type="checkbox"]),
+    .card select,
+    .card textarea {
+      background: rgba(255, 255, 255, 0.96) !important;
+      color: #111827 !important;
+      border: 1px solid #cbd5e1 !important;
+    }
+    .cbv-reporte-wrapper {
+      margin-top: 10px;
+      border-radius: 6px;
+      overflow: hidden;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      box-shadow: none;
+    }
+    .cbv-reporte-banner {
+      background: #f1f5f9;
+      color: #111827 !important;
+      font-weight: 700;
+      text-transform: uppercase;
+      text-align: center;
+      padding: 10px 14px;
+      letter-spacing: 0.4px;
+      border-bottom: 1px solid #cbd5e1;
+    }
+    .cbv-tabla-scroll {
+      overflow-x: auto;
+    }
+    .cbv-tabla-oficial {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 0 !important;
+      background: #ffffff;
+      color: #111827;
+    }
+    .cbv-tabla-oficial thead th {
+      background: #f8fafc !important;
+      color: #111827 !important;
+      font-weight: 700;
+      text-transform: uppercase;
+      font-size: 0.85rem;
+      padding: 10px 14px;
+      border: 1px solid #cbd5e1;
+      letter-spacing: 0.3px;
+    }
+    .cbv-tabla-oficial tbody td {
+      padding: 9px 14px;
+      border: 1px solid #cbd5e1;
+      color: #111827 !important;
+      font-size: 0.9rem;
+    }
+    .cbv-tabla-oficial tbody tr:nth-child(odd) {
+      background: #ffffff;
+    }
+    .cbv-tabla-oficial tbody tr:nth-child(even) {
+      background: #f8fafc;
+    }
+    .cbv-tabla-oficial .cbv-evento {
+      font-weight: 600;
+      text-transform: uppercase;
+      text-align: left;
+    }
+    .cbv-tabla-oficial .cbv-num,
+    .cbv-tabla-oficial .cbv-col-num {
+      text-align: center !important;
+      font-weight: 600;
+      min-width: 115px;
+    }
+    .cbv-tabla-oficial tfoot .cbv-fila-total td {
+      background: #f1f5f9 !important;
+      color: #111827 !important;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 10px 14px;
+      border: 1px solid #cbd5e1;
+      font-size: 0.95rem;
+    }
+    .panel-exportar {
+      display: none;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+      padding: 10px 12px;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+    }
+    .aviso-numero {
+      margin-top: 4px;
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+    .cbv-print-logo-centro {
+      display: none;
+    }
+    #resultadoReporte .cbv-reporte-header-logos,
+    .print-sheet .cbv-reporte-header-logos,
+    #printSheet .cbv-reporte-header-logos,
+    .cbv-reporte-header-logos {
+      display: flex !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      padding: 6px 10px !important;
+      background: #ffffff !important;
+      background-image: none !important;
+      border: 1px solid #d1d5db !important;
+      border-bottom: none !important;
+    }
+    .cbv-reporte-header-logos .cbv-logo-slot {
+      width: 58px;
+      height: 58px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex: 0 0 58px;
+      background: #ffffff !important;
+    }
+    .cbv-reporte-header-logos img,
+    .cbv-reporte-header-logos svg {
+      width: 58px !important;
+      height: 58px !important;
+      max-width: 58px !important;
+      max-height: 58px !important;
+      object-fit: contain !important;
+      display: block !important;
+      background: transparent !important;
+    }
+    @media print {
+      * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      html, body {
+        background: #ffffff !important;
+        background-image: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        height: auto !important;
+        overflow: visible !important;
+      }
+      body > header,
+      body > main {
+        display: none !important;
+      }
+      .cbv-print-logo-centro {
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        position: fixed !important;
+        top: 50% !important;
+        left: 50% !important;
+        transform: translate(-50%, -50%) !important;
+        width: 300px !important;
+        height: 300px !important;
+        opacity: 0.14 !important;
+        pointer-events: none !important;
+        z-index: 0 !important;
+      }
+      .cbv-print-logo-centro img {
+        max-width: 100% !important;
+        max-height: 100% !important;
+        object-fit: contain !important;
+        display: block !important;
+      }
+      #printSheet {
+        display: block !important;
+        position: static !important;
+        z-index: 1 !important;
+        width: 100% !important;
+        height: auto !important;
+        overflow: visible !important;
+        margin: 0 auto !important;
+        padding: 0 !important;
+        background: transparent !important;
+      }
+      .cbv-reporte-header-logos,
+      .cbv-reporte-header-logos .cbv-logo-slot {
+        background: #ffffff !important;
+        background-image: none !important;
+      }
     }
   </style>
+  <script>
+  (function () {
+    const BARRIOS = [
+      "Barrio El Triunfo", "Barrio Buenos Aires", "Barrio Ciudad Jardín", "Barrio Ciudadela Rodrigo Turbay",
+      "Barrio Coagrorico", "Barrio El Coliseo", "Barrio El Comercio", "Barrio El Libertador", "Barrio La Alianza",
+      "Barrio La Paz", "Barrio Las Américas", "Barrio Las Damas", "Barrio Luis Hernando Turbay",
+      "Barrio Oasis", "Barrio Olímpico", "Barrio Nuevo Horizonte", "Barrio Puerto Limón",
+      "Barrio Santa Fe", "Barrio San Fernando", "Barrio Simón Claros", "Barrio Siete de Agosto",
+      "Barrio Siete de Noviembre", "Barrio Villa del Río", "Barrio Villa Laura", "Barrio Villa Natalia"
+    ];
+    const VEREDAS = [
+      "Vereda Agua Blanca", "Vereda Arenoso Bajo", "Vereda Bolivia", "Vereda Buenavista",
+      "Vereda Coconuco N° 1", "Vereda Coconuco N° 2", "Vereda Cristo Rey", "Vereda El Congreso",
+      "Vereda El Diamante", "Vereda El Junín", "Vereda El Plebeyo", "Vereda El Sábalo",
+      "Vereda El Tesoro", "Vereda El Topacio", "Vereda El Vergel", "Vereda Etiopía",
+      "Vereda La Argentina", "Vereda La Chonta", "Vereda La Orquídea", "Vereda La Tigra",
+      "Vereda La Profunda", "Vereda Los Alpes", "Vereda Miraflores", "Vereda Montería",
+      "Vereda Pradera", "Vereda Topacio Bajo", "Vereda Trocha B Nemal", "Vereda Trocha E Nemal",
+      "Vereda Bajo Riecito", "Vereda Villa Martha", "Vereda Alto Arbolito", "Vereda Bajo Doncello",
+      "Vereda Blanca Nieves", "Vereda Brasilia", "Vereda Caimán Medio", "Vereda Caimancito Medio",
+      "Vereda Campo Estrella", "Vereda Doce de Octubre", "Vereda Doce de Octubre N° 2", "Vereda El Águila",
+      "Vereda El Borugo", "Vereda El Caimancito", "Vereda El Cedral", "Vereda El Danubio",
+      "Vereda El Indio", "Vereda El Palmar", "Vereda El Recreo", "Vereda La Florida",
+      "Vereda La Esperanza", "Vereda La Flor", "Vereda La Palestina", "Vereda La Parada",
+      "Vereda La Represa", "Vereda Miravalle", "Vereda Riecito Medio", "Vereda Risaralda",
+      "Vereda Santa Elena", "Vereda Valle Bonito", "Vereda Villa Hermosa Alta", "Vereda Acacias Bajas",
+      "Vereda Arenoso", "Vereda Alto Carmelo", "Vereda Londres", "Vereda Betania",
+      "Vereda El Cairo", "Vereda El Carmelo", "Vereda La Aurora", "Vereda La Carmelita",
+      "Vereda La Libertad", "Vereda La Cristalina", "Vereda La Estrella", "Vereda La Estrellita",
+      "Vereda La Nueva Floresta N. 5", "Vereda La Unión", "Vereda La Victoria", "Vereda Las Acasias",
+      "Vereda Las Brisas", "Vereda Las Palmeras", "Vereda Alto Londres", "Vereda Los Cuervos",
+      "Vereda Mancitas", "Vereda Manzanares", "Vereda Mateguadua", "Vereda Montecristo",
+      "Vereda Nogales", "Vereda Pedregal", "Vereda Perlas Altas", "Vereda Arenoso Oriente",
+      "Vereda Barranquillita", "Vereda Campo Hermoso", "Vereda Camelias", "Vereda Chipa Alta",
+      "Vereda La Chipa", "Vereda Costa Rica Alta", "Vereda Pringamoso", "Vereda Costa Rica Baja",
+      "Vereda El Lobo", "Vereda El Lobo N° 2", "Vereda La Aurora del Guayas", "Vereda La Cabaña",
+      "Vereda La Cuchilla", "Vereda La Floresta N° 1", "Vereda La Floresta N° 2", "Vereda La Sevilla",
+      "Vereda La Siberia", "Vereda La Siberia Baja", "Vereda Las Vasijas", "Vereda Lindanay",
+      "Vereda Los Laureles", "Vereda Maracaibo N° 1", "Vereda Maracaibo N° 2", "Vereda Miraflores Bajo",
+      "Vereda San Marcos", "Vereda Parcelación Bolivia", "Vereda San Cayetano Alto", "Vereda San Cayetano Bajo",
+      "Vereda Santa Isabel", "Vereda Villa Hermosa Baja", "Vereda Águila N° 1", "Vereda Altamira",
+      "Vereda Alta Aguililla", "Vereda Alta Ribera", "Vereda Alto Brillante", "Vereda Alto Riecito",
+      "Vereda El Brillante", "Vereda El Cóndor", "Vereda El Congo", "Vereda El Desquite",
+      "Vereda El Edén", "Vereda El Porvenir", "Vereda El Retorno", "Vereda La Chila",
+      "Vereda La Nutria", "Vereda La Pedregosa", "Vereda La Soledad", "Vereda Las Iglesias",
+      "Vereda Líbano Alto", "Vereda Los Andes", "Vereda Montebello", "Vereda Monte Rey",
+      "Vereda Rivera Baja", "Vereda Villa Nueva", "Vereda Aires de la Cordillera",
+      "Vereda Brisas de la Cristalina", "Vereda Buenos Aires del Guayas", "Vereda Cristalina",
+      "Vereda Guayas Alto", "Vereda Guayas Medio", "Vereda Guadualito", "Vereda El Reflejo",
+      "Vereda El Quebradón", "Vereda El Nutrio", "Vereda El Plumero", "Vereda Loma Alta",
+      "Vereda Méndez", "Vereda Palestina", "Vereda La Ruidosa", "Vereda Palmar Oriental",
+      "Vereda San Pablo", "Yarumal Alto", "Yarumal Medio", "Yarumal Bajo"
+    ];
+    const CENTROS_POBLADOS = [
+      "Centro Poblado La Esmeralda", "Centro Poblado Lusitania", "Centro Poblado Rionegro",
+      "Centro Poblado La Aguililla", "Centro Poblado Santana Ramos", "Centro Poblado La Chipa",
+      "Centro Poblado La Paz"
+    ];
+    function quitarPrefijoParaOrdenar(texto) {
+      return String(texto || "").trim().replace(/^(Barrio|Vereda|Centro Poblado)\s+/i, "").trim();
+    }
+    function ordenarAZ(lista) {
+      return [...new Set(lista)].sort((a, b) =>
+        quitarPrefijoParaOrdenar(a).localeCompare(quitarPrefijoParaOrdenar(b), "es", { sensitivity: "base" })
+      );
+    }
+    function aplicarOpcionesBarrioVereda() {
+      const campo = document.getElementById("barrioVereda");
+      if (!campo) return;
+      let select = campo;
+      if (campo.tagName !== "SELECT") {
+        select = document.createElement("select");
+        select.id = campo.id;
+        select.name = campo.name || "barrioVereda";
+        select.className = campo.className;
+        campo.parentNode.replaceChild(select, campo);
+      }
+      const zona = document.querySelector('input[name="zona"]:checked')?.value || "Urbana";
+      const items =
+        zona === "Rural"
+          ? [...ordenarAZ(CENTROS_POBLADOS), ...ordenarAZ(VEREDAS)]
+          : ordenarAZ(BARRIOS);
+      const prev = select.value;
+      select.innerHTML = '<option value="">Seleccione...</option>' + items.map(op => `<option value="${op}">${op}</option>`).join("");
+      if (prev && items.includes(prev)) select.value = prev;
+    }
+    document.addEventListener("DOMContentLoaded", aplicarOpcionesBarrioVereda);
+    document.addEventListener("change", (e) => {
+      if (e.target && e.target.name === "zona") aplicarOpcionesBarrioVereda();
+    });
+    setTimeout(aplicarOpcionesBarrioVereda, 150);
+  })();
+  </script>
 </head>
 <body>
   <header class="topbar">
@@ -23,236 +427,242 @@
       <div class="brand-logos" id="headerLogos"></div>
       <div>
         <h1 class="brand-title" id="entidadNombreHeader">Cuerpo de Bomberos Voluntarios de Puerto Rico, Caquetá</h1>
-        <p class="brand-sub" id="entidadSubHeader">NIT: 828000001-1 • Puerto Rico, Caquetá — Colombia</p>
+        <p class="brand-sub" id="entidadSubHeader">NIT: 828000001 • Puerto Rico, Caquetá — Colombia</p>
       </div>
     </div>
     <nav class="nav-tabs">
-      <button class="nav-btn active" data-view="view-form">Nuevo Informe</button>
-      <button class="nav-btn" data-view="view-historial">Historial (<span id="countHistorial">0</span>)</button>
-      <button class="nav-btn" data-view="view-reportes">Reportes Mensuales</button>
-      <button class="nav-btn" data-view="view-config">Configuración</button>
+      <button type="button" class="nav-btn active" data-view="view-form">Informe de Emergencia</button>
+      <button type="button" class="nav-btn" data-view="view-historial">Historial (<span id="countHistorial">0</span>)</button>
+      <button type="button" class="nav-btn" data-view="view-mensual">Reporte</button>
+      <button type="button" class="nav-btn" data-view="view-config">Configuración</button>
     </nav>
   </header>
-
   <main class="container">
-    <!-- VISTA 1: FORMULARIO -->
     <section id="view-form" class="view active">
       <form id="formEmergencia" class="card">
-        <h2>Registro de Informe de Emergencia</h2>
-
-        <div class="grid-3">
+        <div class="grid-2">
           <div>
-            <label for="numeroInforme">Número de Informe</label>
-            <input type="text" id="numeroInforme" required placeholder="Ej: 185922026001" />
+            <label for="numeroInforme">N° Informe / Consecutivo</label>
+            <input type="text" id="numeroInforme" name="numeroInforme" placeholder="Ej: 18592AAAACNN (12 dígitos)" maxlength="12" inputmode="numeric" autocomplete="off" required />
             <div id="avisoNumeroInforme" class="aviso-numero"></div>
           </div>
           <div>
-            <label for="filtroEvento">Buscar Clase de Evento</label>
-            <input type="text" id="filtroEvento" placeholder="Filtrar evento..." />
-          </div>
-          <div>
-            <label for="claseEvento">Clase de Evento</label>
-            <select id="claseEvento"></select>
+            <label for="filtroEvento">Filtrar Clase de Evento (45 opciones)</label>
+            <input type="text" id="filtroEvento" placeholder="Escriba para filtrar..." />
           </div>
         </div>
-
+        <div class="sec-header">Clase de Evento</div>
+        <div>
+          <label for="claseEvento">CLASE DE EVENTO:</label>
+          <select id="claseEvento" required></select>
+        </div>
         <div class="sec-header">1. Lugar, Fecha y Hora de la Emergencia</div>
         <div class="grid-4">
           <div>
-            <label>Zona</label>
+            <label>Zona donde ocurrió la emergencia</label>
             <div class="inline-radio">
               <label><input type="radio" name="zona" value="Urbana" checked /> Urbana</label>
               <label><input type="radio" name="zona" value="Rural" /> Rural</label>
             </div>
           </div>
-          <div><label for="fecha">Fecha</label><input type="date" id="fecha" required /></div>
-          <div><label for="horaLlamada">Hora Llamada (24h)</label><input type="time" id="horaLlamada" /></div>
-          <div><label for="horaSalida">Hora Salida (24h)</label><input type="time" id="horaSalida" /></div>
-          <div><label for="horaLlegada">Hora Llegada (24h)</label><input type="time" id="horaLlegada" /></div>
-          <div><label for="barrioVereda">Barrio / Vereda / Centro Poblado</label><input type="text" id="barrioVereda" list="listaLugares" /></div>
-          <div style="grid-column: span 2;"><label for="direccion">Dirección / Sitio de Referencia</label><input type="text" id="direccion" /></div>
+          <div><label for="fecha">Fecha:</label><input type="date" id="fecha" required /></div>
+          <div><label for="horaLlamada">Hora de llamada:</label><input type="time" id="horaLlamada" /></div>
+          <div><label for="horaSalida">Hora de salida:</label><input type="time" id="horaSalida" /></div>
         </div>
-        <datalist id="listaLugares"></datalist>
-
+        <div class="grid-3" style="margin-top:10px;">
+          <div><label for="horaLlegada">Hora de llegada:</label><input type="time" id="horaLlegada" /></div>
+          <div><label for="barrioVereda">Barrio/Vereda:</label><input type="text" id="barrioVereda" /></div>
+          <div><label for="direccion">Dirección:</label><input type="text" id="direccion" /></div>
+        </div>
         <div class="sec-header">2. Persona que Reporta</div>
         <div class="grid-4">
-          <div><label for="reportaNombre">Nombre Completo</label><input type="text" id="reportaNombre" /></div>
+          <div><label for="reportaNombre">Nombres y Apellidos</label><input type="text" id="reportaNombre" /></div>
           <div><label for="reportaTipoDoc">Tipo de Documento</label><select id="reportaTipoDoc"></select></div>
-          <div><label for="reportaId">Identificación</label><input type="text" id="reportaId" /></div>
-          <div><label for="reportaTel">Teléfono</label><input type="text" id="reportaTel" /></div>
+          <div><label for="reportaId">Identificación:</label><input type="text" id="reportaId" /></div>
+          <div><label for="reportaTel">Telefono / Celular</label><input type="text" id="reportaTel" /></div>
         </div>
-
-        <div class="sec-header">3. Observaciones del Lugar</div>
-        <div class="grid-3">
+        <div class="sec-header">3. Observaciones del Lugar de la Emergencia</div>
+        <div class="grid-2">
           <div>
-            <label>¿Hubo alteración en la escena?</label>
+            <label>Hubo alteración del lugar de la emergencia:</label>
             <div class="inline-radio">
-              <label><input type="radio" name="alteracion" value="NO" checked /> NO</label>
               <label><input type="radio" name="alteracion" value="SI" /> SI</label>
+              <label><input type="radio" name="alteracion" value="NO" checked /> NO</label>
             </div>
           </div>
-          <div style="grid-column: span 2;"><label for="motivoAlteracion">Motivo / Observación</label><input type="text" id="motivoAlteracion" /></div>
+          <div><label for="motivoAlteracion">¿Por qué hubo alteración?</label><input type="text" id="motivoAlteracion" /></div>
         </div>
-
-        <div class="sec-header">4. Descripción sobre la Emergencia</div>
-        <textarea id="descripcion" placeholder="Relate los hechos, acciones realizadas, novedades y estado final..."></textarea>
-
-        <div class="sec-header">5. Heridos</div>
+        <div class="sec-header">4. Descripcion sobre la Emergencia</div>
+        <div>
+          <label for="descripcion">Descripción detallada</label>
+          <textarea id="descripcion" placeholder="Escriba aquí la descripción de la emergencia..."></textarea>
+        </div>
+        <div class="sec-header">5. Heridos en la Emergencia</div>
         <div class="grid-3">
           <div>
-            <label>¿Hubo heridos?</label>
+            <label>Hubo heridos:</label>
             <div class="inline-radio">
-              <label><input type="radio" name="huboHeridos" value="NO" checked /> NO</label>
               <label><input type="radio" name="huboHeridos" value="SI" /> SI</label>
+              <label><input type="radio" name="huboHeridos" value="NO" checked /> NO</label>
             </div>
           </div>
-          <div><label for="cantHeridos">Cantidad de Heridos</label><input type="number" id="cantHeridos" min="0" value="0" /></div>
+          <div><label for="cantHeridos">¿Cuántos?:</label><input type="number" min="0" id="cantHeridos" value="0" /></div>
           <div style="display:flex;align-items:flex-end;"><button type="button" class="btn btn-outline" id="btnAddHerido">+ Agregar Herido</button></div>
         </div>
-        <table><thead><tr><th>Nombre</th><th>Tipo Doc</th><th>Identificación</th><th>Acción</th></tr></thead><tbody id="tbHeridos"></tbody></table>
-
-        <div class="sec-header">6. Muertos</div>
+        <table>
+          <thead><tr><th>Nombres y Apellidos:</th><th>Tipo de Documento:</th><th>N° Identificación:</th><th>Acción</th></tr></thead>
+          <tbody id="tbHeridos"></tbody>
+        </table>
+        <div class="sec-header">6. Muertos en la Emergencia</div>
         <div class="grid-3">
           <div>
-            <label>¿Hubo fallecidos?</label>
+            <label>Hubo muertos:</label>
             <div class="inline-radio">
-              <label><input type="radio" name="huboMuertos" value="NO" checked /> NO</label>
               <label><input type="radio" name="huboMuertos" value="SI" /> SI</label>
+              <label><input type="radio" name="huboMuertos" value="NO" checked /> NO</label>
             </div>
           </div>
-          <div><label for="cantMuertos">Cantidad de Fallecidos</label><input type="number" id="cantMuertos" min="0" value="0" /></div>
+          <div><label for="cantMuertos">¿Cuántos?:</label><input type="number" min="0" id="cantMuertos" value="0" /></div>
           <div style="display:flex;align-items:flex-end;"><button type="button" class="btn btn-outline" id="btnAddMuerto">+ Agregar Fallecido</button></div>
         </div>
-        <table><thead><tr><th>Nombre</th><th>Tipo Doc</th><th>Identificación</th><th>Acción</th></tr></thead><tbody id="tbMuertos"></tbody></table>
-
-        <div class="sec-header">7. Desaparecidos</div>
+        <table>
+          <thead><tr><th>Nombres y Apellidos:</th><th>Tipo de Documento:</th><th>N° Identificación:</th><th>Acción</th></tr></thead>
+          <tbody id="tbMuertos"></tbody>
+        </table>
+        <div class="sec-header">7. Desaparecidos en la Emergencia</div>
         <div class="grid-3">
           <div>
-            <label>¿Hubo desaparecidos?</label>
+            <label>Hubo desaparecidos:</label>
             <div class="inline-radio">
-              <label><input type="radio" name="huboDesaparecidos" value="NO" checked /> NO</label>
               <label><input type="radio" name="huboDesaparecidos" value="SI" /> SI</label>
+              <label><input type="radio" name="huboDesaparecidos" value="NO" checked /> NO</label>
             </div>
           </div>
-          <div><label for="cantDesaparecidos">Cantidad de Desaparecidos</label><input type="number" id="cantDesaparecidos" min="0" value="0" /></div>
+          <div><label for="cantDesaparecidos">¿Cuántos?:</label><input type="number" min="0" id="cantDesaparecidos" value="0" /></div>
           <div style="display:flex;align-items:flex-end;"><button type="button" class="btn btn-outline" id="btnAddDesaparecido">+ Agregar Desaparecido</button></div>
         </div>
-        <table><thead><tr><th>Nombre</th><th>Tipo Doc</th><th>Identificación</th><th>Acción</th></tr></thead><tbody id="tbDesaparecidos"></tbody></table>
-
-        <div class="sec-header">8. Vehículos Implicados</div>
+        <table>
+          <thead><tr><th>Nombres y Apellidos:</th><th>Tipo de Documento:</th><th>N° Identificación:</th><th>Acción</th></tr></thead>
+          <tbody id="tbDesaparecidos"></tbody>
+        </table>
+        <div class="sec-header">8. Vehiculos Implicados</div>
         <div class="grid-3">
           <div>
-            <label>¿Hubo vehículos implicados?</label>
+            <label>Vehículos implicados:</label>
             <div class="inline-radio">
-              <label><input type="radio" name="huboVehiculos" value="NO" checked /> NO</label>
               <label><input type="radio" name="huboVehiculos" value="SI" /> SI</label>
+              <label><input type="radio" name="huboVehiculos" value="NO" checked /> NO</label>
             </div>
           </div>
-          <div><label for="cantVehiculos">Cantidad de Vehículos</label><input type="number" id="cantVehiculos" min="0" value="0" /></div>
+          <div><label for="cantVehiculos">¿Cuántos?:</label><input type="number" min="0" id="cantVehiculos" value="0" /></div>
           <div style="display:flex;align-items:flex-end;"><button type="button" class="btn btn-outline" id="btnAddVehiculo">+ Agregar Vehículo</button></div>
         </div>
-        <table><thead><tr><th>Marca</th><th>Clase</th><th>Color</th><th>Tipo</th><th>Placa</th><th>Acción</th></tr></thead><tbody id="tbVehiculos"></tbody></table>
-
-        <div class="sec-header">9. Máquina que Intervino</div>
+        <table>
+          <thead><tr><th>Marca</th><th>Clase</th><th>Color</th><th>Tipo</th><th>Placas</th><th>Acción</th></tr></thead>
+          <tbody id="tbVehiculos"></tbody>
+        </table>
+        <div class="sec-header">9. Maquina que Intervino</div>
         <button type="button" class="btn btn-outline" id="btnAddMaquina">+ Agregar Máquina</button>
-        <table><thead><tr><th>Número / Móvil</th><th>Tipo de Máquina</th><th>Acción</th></tr></thead><tbody id="tbMaquinas"></tbody></table>
-
+        <table>
+          <thead><tr><th>N° Maquina</th><th>Tipo de Maquina</th><th>Acción</th></tr></thead>
+          <tbody id="tbMaquinas"></tbody>
+        </table>
         <div class="sec-header">10. Personal que Intervino</div>
-        <button type="button" class="btn btn-outline" id="btnAddPersonal">+ Agregar Unidad</button>
-        <table><thead><tr><th>Rango</th><th>Nombre Completo</th><th>Teléfono / Contacto</th><th>Firma / Observación</th><th>Acción</th></tr></thead><tbody id="tbPersonal"></tbody></table>
-
-        <div class="sec-header">Firmas de Control</div>
+        <button type="button" class="btn btn-outline" id="btnAddPersonal">+ Agregar Personal</button>
+        <table>
+          <thead><tr><th>Rango</th><th>Nombres y Apellidos</th><th>Contacto</th><th>Firma</th><th>Acción</th></tr></thead>
+          <tbody id="tbPersonal"></tbody>
+        </table>
+        <div class="sec-header">Firmas</div>
         <div class="grid-2">
-          <div><label for="firmaComandante">Comandante</label><input type="text" id="firmaComandante" /></div>
-          <div><label for="firmaJefeOp">Jefe de Operación</label><input type="text" id="firmaJefeOp" /></div>
+          <div><label for="firmaComandante">COMANDANTE</label><input type="text" id="firmaComandante" /></div>
+          <div><label for="firmaJefeOp">JEFE DE OPERACIÓN</label><input type="text" id="firmaJefeOp" /></div>
         </div>
-
         <div class="actions-bar">
-          <button type="submit" class="btn btn-primary">Guardar Informe</button>
-          <button type="button" class="btn btn-secondary" id="btnImprimirActual">Imprimir / PDF</button>
-          <button type="button" class="btn btn-outline" id="btnLimpiarForm">Limpiar Formulario</button>
+          <button type="submit" class="btn btn-success">Guardar Informe</button>
+          <button type="button" class="btn btn-secondary" id="btnImprimirActual">Imprimir / PDF (con Anexo)</button>
+          <button type="button" class="btn btn-outline" id="btnLimpiarForm">Limpiar</button>
         </div>
       </form>
     </section>
-
-    <!-- VISTA 2: HISTORIAL -->
     <section id="view-historial" class="view">
       <div class="card">
         <h2>Historial de Informes</h2>
-        <div class="grid-2" style="margin-bottom:10px;">
-          <input type="text" id="buscarHistorial" placeholder="Buscar por número, evento, barrio, fecha o persona..." />
-          <div class="actions-bar" style="margin-top:0;">
-            <button type="button" class="btn btn-success" id="btnExportCSV">Exportar CSV</button>
-            <button type="button" class="btn btn-secondary" id="btnExportJSON">Respaldo JSON</button>
-            <label class="btn btn-outline" style="margin:0;">Importar JSON <input type="file" id="inputImportJSON" accept=".json" hidden /></label>
+        <div class="grid-2">
+          <input type="text" id="buscarHistorial" placeholder="Buscar por evento, barrio/vereda, fecha o N°..." />
+          <div class="actions-bar" style="margin:0;">
+            <button type="button" class="btn btn-outline" id="btnExportJSON">Exportar JSON</button>
+            <button type="button" class="btn btn-outline" id="btnExportCSV">Exportar CSV</button>
+            <label class="btn btn-outline" style="margin:0;">Importar JSON <input type="file" id="inputImportJSON" accept=".json" style="display:none;" /></label>
           </div>
         </div>
-        <div style="overflow-x:auto;">
-          <table>
-            <thead>
-              <tr><th>N° Informe</th><th>Fecha</th><th>Zona</th><th>Clase de Evento</th><th>Barrio / Vereda</th><th>Heridos</th><th>Acciones</th></tr>
-            </thead>
-            <tbody id="tbHistorial"></tbody>
-          </table>
-        </div>
+        <table>
+          <thead><tr><th>N°</th><th>Fecha</th><th>Zona</th><th>Clase de Evento</th><th>Barrio/Vereda</th><th>Heridos</th><th>Acciones</th></tr></thead>
+          <tbody id="tbHistorial"></tbody>
+        </table>
       </div>
     </section>
-
-    <!-- VISTA 3: REPORTES MENSUALES -->
-    <section id="view-reportes" class="view">
+    <section id="view-mensual" class="view">
       <div class="card">
-        <h2>Reportes Mensuales y Consolidado Estadístico</h2>
-        <div class="grid-4">
-          <div>
+        <h2>Reporte</h2>
+        <div id="filtrosReporte">
+          <div id="campoTipoReporte">
             <label for="tipoReporteSelect">Tipo de Reporte</label>
             <select id="tipoReporteSelect">
-              <option value="">Seleccione una opción...</option>
-              <option value="mensual_cronologico">Reporte de Actividades, Emergencias y Detalle Cronológico</option>
-              <option value="consolidado">Consolidado de Eventos</option>
-              <option value="anual_clase_evento">Reporte Anual de Eventos</option>
+              <option value="" selected>Selecciona una opcion</option>
+              <option value="mensual_cronologico">Reporte De Actividades, Emergencias y Detalle Cronológico Mensual</option>
+              <option value="consolidado">Consolidado De Eventos</option>
+              <option value="anual_clase_evento">Reporte Anual De Eventos</option>
             </select>
           </div>
-          <div id="campoMesReporte">
+          <div id="campoMesReporte" style="display:none;">
             <label for="mesReporte">Mes</label>
             <select id="mesReporte">
-              <option value="01">Enero</option><option value="02">Febrero</option><option value="03">Marzo</option>
-              <option value="04">Abril</option><option value="05">Mayo</option><option value="06">Junio</option>
-              <option value="07">Julio</option><option value="08">Agosto</option><option value="09">Septiembre</option>
-              <option value="10">Octubre</option><option value="11">Noviembre</option><option value="12">Diciembre</option>
+              <option value="01">Enero</option>
+              <option value="02">Febrero</option>
+              <option value="03">Marzo</option>
+              <option value="04">Abril</option>
+              <option value="05">Mayo</option>
+              <option value="06">Junio</option>
+              <option value="07">Julio</option>
+              <option value="08">Agosto</option>
+              <option value="09">Septiembre</option>
+              <option value="10">Octubre</option>
+              <option value="11">Noviembre</option>
+              <option value="12">Diciembre</option>
             </select>
           </div>
-          <div id="campoAnioReporte">
+          <div id="campoAnioReporte" style="display:none;">
             <label for="anioReporte">Año</label>
-            <input type="number" id="anioReporte" value="2026" min="2000" max="2099" />
-          </div>
-          <div class="actions-bar" style="align-items:flex-end;margin-top:0;">
-            <button type="button" class="btn btn-primary" id="btnGenerarMensual">Generar Reporte</button>
+            <input type="number" id="anioReporte" />
           </div>
         </div>
-        <div class="actions-bar" id="panelOpcionesExportar" style="display:none;">
+        <div id="accionesReporte" style="display:flex;align-items:center;gap:8px;margin-top:12px;">
+          <button type="button" class="btn btn-primary" id="btnGenerarMensual">Generar Reporte</button>
           <button type="button" class="btn btn-secondary" id="btnImprimirMensual">Imprimir Reporte</button>
-          <button type="button" class="btn btn-danger-solid" id="btnDescargarPDF">Descargar PDF</button>
-          <button type="button" class="btn btn-success" id="btnDescargarExcel">Descargar Excel</button>
         </div>
-        <div id="resultadoReporte" style="margin-top:14px;"></div>
+        <div id="panelOpcionesExportar" class="panel-exportar">
+          <span>Seleccione formato de descarga / impresión:</span>
+          <button type="button" class="btn btn-outline" id="btnDescargarPDF">Imprimir PDF</button>
+          <button type="button" class="btn btn-outline" id="btnDescargarExcel">Imprimir Excel</button>
+        </div>
+        <div id="resultadoReporte" style="margin-top:16px;"></div>
       </div>
     </section>
-
-    <!-- VISTA 4: CONFIGURACIÓN -->
     <section id="view-config" class="view">
       <form id="formEntidad" class="card">
         <h2>Configuración Institucional — Puerto Rico, Caquetá</h2>
         <div class="grid-2">
-          <div><label for="cfgNombre">Nombre de la Entidad</label><input type="text" id="cfgNombre" required /></div>
-          <div><label for="cfgMunicipio">Municipio / Departamento</label><input type="text" id="cfgMunicipio" required /></div>
-          <div><label for="cfgNit">NIT</label><input type="text" id="cfgNit" required /></div>
-          <div><label for="cfgSede">Sede / Dirección</label><input type="text" id="cfgSede" /></div>
-          <div><label for="cfgTelefono">Teléfono</label><input type="text" id="cfgTelefono" /></div>
-          <div><label for="cfgCorreo">Correo</label><input type="email" id="cfgCorreo" /></div>
-          <div><label for="cfgComandante">Comandante por defecto</label><input type="text" id="cfgComandante" /></div>
-          <div><label for="cfgJefeOp">Jefe de Operación por defecto</label><input type="text" id="cfgJefeOp" /></div>
-          <div><label for="cfgLogoBomberos">Logo Institucional (PNG/JPG)</label><input type="file" id="cfgLogoBomberos" accept="image/*" /></div>
-          <div><label for="cfgLogoTerritorio">Logo Territorial (PNG/JPG)</label><input type="file" id="cfgLogoTerritorio" accept="image/*" /></div>
+          <div><label>Nombre de la Entidad</label><input type="text" id="cfgNombre" required /></div>
+          <div><label>Municipio / Departamento</label><input type="text" id="cfgMunicipio" required /></div>
+          <div><label>NIT</label><input type="text" id="cfgNit" required /></div>
+          <div><label>Sede / Dirección</label><input type="text" id="cfgSede" /></div>
+          <div><label>Teléfono</label><input type="text" id="cfgTelefono" /></div>
+          <div><label>Correo</label><input type="email" id="cfgCorreo" /></div>
+          <div><label>Comandante por defecto</label><input type="text" id="cfgComandante" /></div>
+          <div><label>Jefe de Operación por defecto</label><input type="text" id="cfgJefeOp" /></div>
+          <div><label>Logo Institucional (PNG/JPG)</label><input type="file" id="cfgLogoBomberos" accept="image/*" /></div>
+          <div><label>Logo Territorial (PNG/JPG)</label><input type="file" id="cfgLogoTerritorio" accept="image/*" /></div>
         </div>
         <div class="actions-bar">
           <button type="submit" class="btn btn-success">Guardar Configuración</button>
@@ -334,15 +744,72 @@
       </div>
     </section>
   </main>
-
+  <div id="cbvPrintLogoCentro" class="cbv-print-logo-centro" aria-hidden="true">
+    <img src="img/logo.jpeg" alt="" />
+  </div>
   <div id="printSheet" class="print-sheet"></div>
-
-  <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
   <script src="js/logos.js"></script>
   <script src="js/catalogos.js"></script>
   <script src="js/db.js"></script>
-  <script src="js/config-sync.js"></script>
   <script src="js/app.js"></script>
+  <script src="./js/config-sync.js"></script>
+  <script id="cbv-reporte-logos-script">
+  (function () {
+    const LOGO_INST = "img/logo_institucional.png";
+    const LOGO_TERR = "img/logo_territorial.png";
+    function obtenerMarkupLogo(tipo) {
+      const saved = window.entidad || {};
+      if (tipo === "bomberos" && saved.logoBomberosCustom) {
+        return `<img src="${saved.logoBomberosCustom}" alt="Logo Institucional" />`;
+      }
+      if (tipo === "territorio" && saved.logoTerritorioCustom) {
+        return `<img src="${saved.logoTerritorioCustom}" alt="Logo Territorial" />`;
+      }
+      if (typeof LOGOS_SVG === "object" && LOGOS_SVG && LOGOS_SVG[tipo]) return LOGOS_SVG[tipo];
+      const src = tipo === "bomberos" ? LOGO_INST : LOGO_TERR;
+      const alt = tipo === "bomberos" ? "Logo Institucional" : "Logo Territorial";
+      return `<img src="${src}" alt="${alt}" />`;
+    }
+    function crearBarraLogos() {
+      const bar = document.createElement("div");
+      bar.className = "cbv-reporte-header-logos";
+      bar.innerHTML = `
+        <div class="cbv-logo-slot">${obtenerMarkupLogo("bomberos")}</div>
+        <div class="cbv-logo-slot">${obtenerMarkupLogo("territorio")}</div>
+      `;
+      return bar;
+    }
+    function sincronizarLogosReportes() {
+      const cont = document.getElementById("resultadoReporte");
+      if (cont) {
+        cont.querySelectorAll(".cbv-reporte-header-logos").forEach((el, i) => { if (i > 0) el.remove(); });
+        const banner = cont.querySelector(".cbv-reporte-banner");
+        if (banner && banner.parentNode) {
+          const prev = banner.previousElementSibling;
+          if (!prev || !prev.classList || !prev.classList.contains("cbv-reporte-header-logos")) {
+            banner.parentNode.insertBefore(crearBarraLogos(), banner);
+          }
+        }
+      }
+      const sheets = document.querySelectorAll(".print-sheet, #printSheet");
+      sheets.forEach((sheet) => {
+        const tieneReporte = sheet.querySelector(".cbv-reporte-banner, .cbv-tabla-oficial, .cbv-tabla-detalle");
+        if (!tieneReporte) return;
+        const yaTieneBarra = sheet.querySelector(".cbv-reporte-header-logos");
+        if (!yaTieneBarra) sheet.insertBefore(crearBarraLogos(), sheet.firstChild);
+      });
+    }
+    document.addEventListener("DOMContentLoaded", () => {
+      sincronizarLogosReportes();
+      let timer = null;
+      const observer = new MutationObserver(() => {
+        clearTimeout(timer);
+        timer = setTimeout(sincronizarLogosReportes, 80);
+      });
+      observer.observe(document.body, { childList: true, subtree: true });
+    });
+    window.addEventListener("beforeprint", sincronizarLogosReportes);
+  })();
+  </script>
 </body>
-</html>  
+</html>
