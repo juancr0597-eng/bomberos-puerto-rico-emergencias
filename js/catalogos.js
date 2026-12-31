@@ -22,7 +22,7 @@ const PERSONAL_CBV = [
   { nombre: "Velasquez Rivera Arlinson", telefono: "3118004034" },
   { nombre: "Mañozca Zamora Cristhian Leonardo", telefono: "3224193600" },
   { nombre: "Vallejo Ospina Juan Carlos", telefono: "3177253599" },
-  { nombre: "Arias Lozano Jairo" },
+  { nombre: "Arias Lozano Jairo", telefono: "3172377774" },
 ];
 const CLASES_EVENTO = [
   "ACCIDENTE AEREO",
