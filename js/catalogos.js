@@ -1,6 +1,7 @@
 const STORAGE_KEYS = {
   INFORMES: "cbv_pr_caqueta_informes_v1",
-  ENTIDAD: "cbv_pr_caqueta_entidad_v1"
+  ENTIDAD: "cbv_pr_caqueta_entidad_v1",
+  PERSONAL_TAREA: "cbv_personal_tarea_v1"
 };
 const ENTIDAD_DEFAULT = {
   nombre: "Cuerpo de Bomberos Voluntarios de Puerto Rico, Caquetá",
@@ -14,7 +15,7 @@ const ENTIDAD_DEFAULT = {
   logoBomberosCustom: "",
   logoTerritorioCustom: ""
 };
-const PERSONAL_CBV = [
+const PERSONAL_CBV_BASE = [
   { nombre: "Torres Tique Luis Alberto", telefono: "3124530683" },
   { nombre: "Navarrete Corrales Eliecid", telefono: "3224152068" },
   { nombre: "Calderon Jorge Eliecer", telefono: "3115785145" },
@@ -25,6 +26,23 @@ const PERSONAL_CBV = [
   { nombre: "Arias Lozano Jairo", telefono: "3172377774" },
   { nombre: "Alzate Jose James", telefono: "3249818157" },
 ];
+const PERSONAL_CBV = (function cargarPersonalInicialCBV() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.PERSONAL_TAREA);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        return parsed
+          .map(p => ({
+            nombre: String(p?.nombre || "").trim(),
+            telefono: String(p?.telefono || "").replace(/\D/g, "")
+          }))
+          .filter(p => p.nombre);
+      }
+    }
+  } catch (_) {}
+  return PERSONAL_CBV_BASE.map(p => ({ ...p }));
+})();
 const CLASES_EVENTO = [
   "ACCIDENTE AEREO",
   "ACCIDENTE DE TRÁNSITO",
